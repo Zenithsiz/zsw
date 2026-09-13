@@ -181,6 +181,8 @@ impl From<ser::Profile> for Profile {
 
 /// Profile name
 #[derive(PartialEq, Eq, PartialOrd, Ord, Clone, Hash)]
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(transparent)]
 pub struct ProfileName(Arc<str>);
 
 impl FromStr for ProfileName {

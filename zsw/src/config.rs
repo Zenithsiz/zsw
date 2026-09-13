@@ -1,6 +1,7 @@
 //! Configuration
 
 use {
+	crate::profile::ProfileName,
 	app_error::Context,
 	std::{
 		fs,
@@ -10,14 +11,18 @@ use {
 };
 
 /// Configuration
-#[derive(Debug)]
+#[derive(Default, Debug)]
 #[derive(serde::Serialize, serde::Deserialize)]
 pub struct Config {
 	/// Default config file.
 	///
 	/// Will be overridden by command-line arguments
 	#[serde(default)]
-	pub log_file: Option<PathBuf>,
+	pub log_file: Option<PathBuf> = None,
+
+	/// Profile to load, if any.
+	#[serde(default)]
+	pub profile: Option<ProfileName> = None,
 }
 
 impl Config {
@@ -59,12 +64,5 @@ impl Config {
 		fs::write(path, config_toml.as_bytes()).context("Unable to write config")?;
 
 		Ok(())
-	}
-}
-
-#[expect(clippy::derivable_impls, reason = "We want to be explicit with defaults")]
-impl Default for Config {
-	fn default() -> Self {
-		Self { log_file: None }
 	}
 }

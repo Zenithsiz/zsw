@@ -9,7 +9,8 @@
 	duration_integer_division,
 	arbitrary_self_types,
 	thread_sleep_until,
-	try_entry
+	try_entry,
+	default_field_values
 )]
 #![recursion_limit = "256"]
 
@@ -101,12 +102,14 @@ fn run() -> Result<(), AppError> {
 		.context("Unable to create profiles")?;
 
 	let mut panels = Panels::new();
-	let profile = profiles
-		.get(&args.profile)
-		.with_context(|| format!("Unknown profile {:?}", args.profile))?;
-	panels
-		.set_profile(args.profile, profile, &playlists)
-		.context("Unable to set profile")?;
+	if let Some(profile_name) = config.profile {
+		let profile = profiles
+			.get(&profile_name)
+			.with_context(|| format!("Unknown profile {profile_name:?}"))?;
+		panels
+			.set_profile(profile_name, profile, &playlists)
+			.context("Unable to set profile")?;
+	}
 
 	let wgpu = Wgpu::new().block_on().context("Unable to create wgpu")?;
 	let menu = Menu::new();

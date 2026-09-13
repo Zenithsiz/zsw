@@ -1,6 +1,6 @@
 //! Arguments
 
-use {crate::profile::ProfileName, std::path::PathBuf};
+use std::path::PathBuf;
 
 /// Arguments
 #[derive(Debug)]
@@ -18,7 +18,4 @@ pub struct Args {
 	/// You can use `RUST_FILE_LOG` to set filtering options
 	#[clap(long)]
 	pub log_file: Option<PathBuf>,
-
-	/// Profile to start with
-	pub profile: ProfileName,
 }
