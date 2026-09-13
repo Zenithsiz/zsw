@@ -171,11 +171,10 @@ impl SurfaceRenderer {
 
 				// Pause any double-clicked panels
 				if ctx.input(|input| input.pointer.button_double_clicked(egui::PointerButton::Primary)) {
-					#[expect(clippy::match_same_arms, reason = "We'll be changing them soon")]
 					match panel {
 						Panel::None(_) => (),
 						Panel::Fade(shader) => shader.toggle_paused(),
-						Panel::Slide(_) => (),
+						Panel::Slide(shader) => shader.toggle_paused(),
 					}
 				}
 
@@ -184,11 +183,10 @@ impl SurfaceRenderer {
 					(input.pointer.button_clicked(egui::PointerButton::Primary) && input.modifiers.ctrl) ||
 						input.pointer.button_clicked(egui::PointerButton::Middle)
 				}) {
-					#[expect(clippy::match_same_arms, reason = "We'll be changing them soon")]
 					match panel {
 						Panel::None(_) => (),
 						Panel::Fade(shader) => shader.skip(wgpu),
-						Panel::Slide(_) => (),
+						Panel::Slide(shader) => shader.skip(),
 					}
 				}
 

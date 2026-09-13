@@ -110,6 +110,16 @@ impl Shader {
 		self.duration
 	}
 
+	/// Toggles pause of this shader
+	pub fn toggle_paused(&mut self) {
+		self.paused.toggle();
+	}
+
+	/// Skips to the next image.
+	pub fn skip(&mut self) {
+		self.progress = self.duration;
+	}
+
 	/// Schedules a previous next image.
 	fn schedule_load_prev_image(&mut self, wgpu: &Arc<Wgpu>) -> Option<&mut ImageLoadRes> {
 		// If we're loaded, just return it
