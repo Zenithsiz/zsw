@@ -30,13 +30,10 @@ fn draw_panels_editor(ui: &mut egui::Ui, wgpu: &Arc<Wgpu>, panels: &mut Panels, 
 
 		egui::CollapsingHeader::new(name)
 			.id_salt(ptr::from_ref(panel))
-			.show(&mut *ui, |ui| {
-				#[expect(clippy::match_same_arms, reason = "We'll be changing them soon")]
-				match panel {
-					Panel::None(_) => (),
-					Panel::Fade(shader) => shader.draw_editor(ui, wgpu, surface_geometry),
-					Panel::Slide(_) => (),
-				}
+			.show(&mut *ui, |ui| match panel {
+				Panel::None(_) => (),
+				Panel::Fade(shader) => shader.draw_editor(ui, wgpu, surface_geometry),
+				Panel::Slide(shader) => shader.draw_editor(ui, surface_geometry),
 			});
 	}
 }

@@ -4,6 +4,7 @@
 
 use {
 	crate::{
+		menu,
 		panel::{geometry, renderer::uniform},
 		playlist::PlaylistPlayer,
 	},
@@ -315,6 +316,49 @@ impl Shader {
 			}
 		}
 	}
+
+	#[expect(unused_results, reason = "egui")]
+	pub fn draw_editor(&mut self, ui: &mut egui::Ui, surface_geometry: Rect<i32, u32>) {
+		ui.checkbox(&mut self.paused, "Paused");
+		ui.collapsing("Geometries", |ui| {
+			for (geometry_idx, geometry) in self.geometries.iter().enumerate() {
+				ui.horizontal(|ui| {
+					let mut name = egui::WidgetText::from(format!("#{}: ", geometry_idx + 1));
+					if !geometry.rect.intersects(surface_geometry) {
+						name = name.weak();
+					}
+
+					ui.label(name);
+					menu::draw_rect(ui, geometry.rect);
+				});
+			}
+		});
+
+		ui.horizontal(|ui| {
+			ui.label("Cur progress");
+
+			// Note: We only allow up until the duration - 1 so that you don't get stuck
+			//       skipping images when you hold it at the max value
+			// TODO: This max needs to be `duration - min_frame_duration` to not skip ahead.
+			let max = self.duration.mul_f32(0.99);
+			menu::draw_duration(ui, &mut self.progress, Duration::ZERO..=max);
+		});
+
+		ui.horizontal(|ui| {
+			ui.label("Duration");
+			menu::draw_duration(ui, &mut self.duration, Duration::ZERO..=Duration::from_secs_f32(180.0));
+		});
+
+		ui.collapsing("Images", |ui| {
+			for image in &self.images {
+				ui.horizontal(|ui| {
+					menu::draw_openable_path(ui, &image.path);
+					let texture = image.texture_view.texture();
+					ui.label(format!("{}x{}", texture.width(), texture.height()));
+				});
+			}
+		});
+	}
 }
 
 
@@ -378,7 +422,7 @@ struct Image {
 	bind_group: OnceLock<wgpu::BindGroup>,
 
 	/// Path
-	_path: Arc<Path>,
+	path: Arc<Path>,
 }
 
 impl Image {
@@ -592,7 +636,7 @@ fn load(wgpu: &Wgpu, path: &Arc<Path>, max_image_size: u32) -> Result<Image, App
 	let image = Image {
 		texture_view,
 		bind_group: OnceLock::new(),
-		_path: path.share(),
+		path: path.share(),
 	};
 
 	Ok(image)
