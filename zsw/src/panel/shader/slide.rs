@@ -299,12 +299,23 @@ impl Shader {
 				};
 
 				// TODO: This should be baked into the position matrix instead.
-				let offset: Vector2D<f32> = match geometry.dir {
+				let mut offset: Vector2D<f32> = match geometry.dir {
 					Dir::LeftRight => euclid::vec2(offset_abs, 0.0),
 					Dir::RightLeft => euclid::vec2(2.0 * (1.0 - ratio) - offset_abs, 0.0),
 					Dir::DownUp => euclid::vec2(0.0, offset_abs),
 					Dir::UpDown => euclid::vec2(0.0, 2.0 * (1.0 - ratio) - offset_abs),
 				};
+				// Note: We nudge 0 values since that's how the shader checks which direction we're
+				//       going in.
+				// TODO: This is obviously not the correct solution. Move everything over from the shader
+				//       to here and just pass in the position matrix (+ maybe a uv matrix) so it doesn't
+				//       need to derive information like that.
+				if offset.x == 0.0 && geometry.dir.is_horizontal() {
+					offset.x = 0.001;
+				}
+				if offset.y == 0.0 && geometry.dir.is_vertical() {
+					offset.y = 0.001;
+				}
 
 				let pos_matrix = geometry::pos_matrix(geometry.rect, surface_geometry);
 				wgpu.write_buffer(&geometry_uniforms.buffer, &uniform::Slide {
@@ -471,7 +482,7 @@ impl Dir {
 	}
 
 	/// Returns if this direction is vertical.
-	pub fn _is_vertical(self) -> bool {
+	pub fn is_vertical(self) -> bool {
 		matches!(self, Self::UpDown | Self::DownUp)
 	}
 }
