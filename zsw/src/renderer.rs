@@ -143,10 +143,10 @@ impl SurfaceRenderer {
 		egui_input: egui::RawInput,
 		frame: &mut FrameRender,
 	) -> egui::PlatformOutput {
-		let output = self.egui.paint(egui_input, |ctx| {
+		let output = self.egui.paint(egui_input, |ui| {
 			// Draw the menu
 			menu.draw(
-				ctx,
+				ui,
 				surface_id,
 				wayland_data,
 				wgpu,
@@ -158,19 +158,19 @@ impl SurfaceRenderer {
 
 			// Then go through all panels checking for interactions with their geometries
 			// TODO: Should this be done here and not somewhere else?
-			let Some(pointer_pos) = ctx.input(|input| input.pointer.latest_pos()) else {
+			let Some(pointer_pos) = ui.input(|input| input.pointer.latest_pos()) else {
 				return;
 			};
 			let pointer_pos = Point2D::new(pointer_pos.x as i32, pointer_pos.y as i32);
 			for panel in panels.get_all() {
 				// If we're over an egui area, or none of the geometries are underneath the cursor, skip the panel
 				let pointer_pos_on_surface = pointer_pos + surface_geometry.pos.to_vector();
-				if ctx.is_pointer_over_egui() || !panel.any_contain(pointer_pos_on_surface) {
+				if ui.is_pointer_over_egui() || !panel.any_contain(pointer_pos_on_surface) {
 					continue;
 				}
 
 				// Pause any double-clicked panels
-				if ctx.input(|input| input.pointer.button_double_clicked(egui::PointerButton::Primary)) {
+				if ui.input(|input| input.pointer.button_double_clicked(egui::PointerButton::Primary)) {
 					match panel {
 						Panel::None(_) => (),
 						Panel::Fade(shader) => shader.toggle_paused(),
@@ -179,7 +179,7 @@ impl SurfaceRenderer {
 				}
 
 				// Skip any ctrl-clicked/middle clicked panels
-				if ctx.input(|input| {
+				if ui.input(|input| {
 					(input.pointer.button_clicked(egui::PointerButton::Primary) && input.modifiers.ctrl) ||
 						input.pointer.button_clicked(egui::PointerButton::Middle)
 				}) {
@@ -191,7 +191,7 @@ impl SurfaceRenderer {
 				}
 
 				// Scroll panels
-				let scroll_delta = ctx.input(|input| input.smooth_scroll_delta.y);
+				let scroll_delta = ui.input(|input| input.smooth_scroll_delta.y);
 				if scroll_delta != 0.0 {
 					let time_delta = match panel {
 						Panel::None(_) => TimeDelta::zero(),
