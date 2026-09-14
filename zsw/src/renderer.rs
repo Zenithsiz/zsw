@@ -162,7 +162,7 @@ impl SurfaceRenderer {
 				return;
 			};
 			let pointer_pos = Point2D::new(pointer_pos.x as i32, pointer_pos.y as i32);
-			for panel in panels.get_all() {
+			for panel in panels.get_mut() {
 				// If we're over an egui area, or none of the geometries are underneath the cursor, skip the panel
 				let pointer_pos_on_surface = pointer_pos + surface_geometry.pos.to_vector();
 				if ui.is_pointer_over_egui() || !panel.any_contain(pointer_pos_on_surface) {

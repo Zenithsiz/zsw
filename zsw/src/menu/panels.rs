@@ -16,7 +16,7 @@ pub fn draw_panels_tab(ui: &mut egui::Ui, wgpu: &Arc<Wgpu>, panels: &mut Panels,
 /// Draws the panels editor
 // TODO: Not edit the values as-is, as that breaks some invariants of panels (such as duration versus image states)
 fn draw_panels_editor(ui: &mut egui::Ui, wgpu: &Arc<Wgpu>, panels: &mut Panels, surface_geometry: Rect<i32, u32>) {
-	let panels = panels.get_all();
+	let panels = panels.get_mut();
 	if panels.is_empty() {
 		ui.label("None loaded");
 		return;

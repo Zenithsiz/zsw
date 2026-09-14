@@ -140,7 +140,7 @@ impl Renderer {
 		render_pass.set_vertex_buffer(0, self.vertices.slice(..));
 
 		// Then render all panels simultaneously
-		for panel in panels.get_all() {
+		for panel in panels.get_mut() {
 			self.render_panel(wgpu, wgpu_renderer, surface_geometry, &mut render_pass, panel, delta)?;
 		}
 

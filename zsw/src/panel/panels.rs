@@ -37,7 +37,12 @@ impl Panels {
 	}
 
 	/// Gets the panels
-	pub fn get_all(&mut self) -> &mut [Panel] {
+	pub fn get(&self) -> &[Panel] {
+		&self.panels
+	}
+
+	/// Gets the panels mutably
+	pub fn get_mut(&mut self) -> &mut [Panel] {
 		&mut self.panels
 	}
 
