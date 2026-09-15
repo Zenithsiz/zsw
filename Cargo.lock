@@ -129,9 +129,9 @@ checksum = "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470"
 
 [[package]]
 name = "app-error"
-version = "0.1.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a10e1511bc72bb12433d6715e4d19fe715438f6ef7d18e4b744a2632f4915180"
+checksum = "146c1238d3761a482ed204fdeddd68af2353422fd24b91c64a903b3503db8071"
 dependencies = [
  "itertools 0.14.0",
 ]

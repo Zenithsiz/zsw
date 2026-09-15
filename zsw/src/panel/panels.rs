@@ -36,6 +36,11 @@ impl Panels {
 		}
 	}
 
+	/// Gets the profile name of these panels
+	pub fn profile_name(&self) -> Option<&ProfileName> {
+		self.profile_name.as_ref()
+	}
+
 	/// Gets the panels
 	pub fn get(&self) -> &[Panel] {
 		&self.panels

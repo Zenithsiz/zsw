@@ -12,7 +12,7 @@ zsw-util-macros = { path = "zsw-util-macros" }
 zsw-wayland     = { path = "zsw-wayland" }
 zsw-wgpu        = { path = "zsw-wgpu" }
 
-app-error              = "0.1.1"
+app-error              = "0.2.0"
 bytemuck               = "1.25.2"
 calloop                = "0.14.4"
 calloop-wayland-source = "0.4.1"

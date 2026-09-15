@@ -7,6 +7,7 @@ mod profiles;
 
 use {
 	crate::{Zsw, panel::Panels, playlist::Playlists, profile::Profiles},
+	app_error::app_error,
 	core::{ops::RangeInclusive, time::Duration},
 	egui::Widget,
 	std::{path::Path, sync::Arc},
@@ -59,11 +60,11 @@ impl Menu {
 			self.open_at = Some(surface_id.clone());
 		}
 
-		let mut is_open = match &self.open_at {
-			Some(open_surface_id) if open_surface_id == surface_id => true,
-			Some(_) => return,
-			None => false,
-		};
+		let was_open = self
+			.open_at
+			.as_ref()
+			.is_some_and(|open_surface_id| open_surface_id == surface_id);
+		let mut is_open = was_open;
 		egui_window.open(&mut is_open).show(ctx, |ui| {
 			ui.horizontal(|ui| {
 				for tab in Tab::iter() {
@@ -79,8 +80,61 @@ impl Menu {
 			}
 		});
 
-		if !is_open {
+		// Note: Only remove the window if it was open
+		//       If we only checked `!is_open`, then we'd close the window
+		//       on the 1st monitor when rendering the 2nd monitor.
+		if was_open && !is_open {
 			self.open_at = None;
+		}
+
+		let err = self
+			.errs(panels)
+			.map(Err)
+			.collect::<app_error::AllErrs<()>>()
+			.context("Errors");
+
+		if let Err(err) = err {
+			egui::Window::new("Error")
+				.anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+				.title_bar(false)
+				.resizable(false)
+				.frame(
+					egui::Frame::new()
+						.fill(egui::Color32::from_rgb(10, 10, 10))
+						.corner_radius(2.0)
+						.inner_margin(10.0),
+				)
+				.order(egui::Order::Background)
+				.show(ctx, |ui| {
+					self.draw_err(ui, &err, 0);
+					ui.weak("Right click anywhere for settings");
+				});
+		}
+	}
+
+	/// Draws an error
+	#[expect(clippy::self_only_used_in_recursion, reason = "We'll use it eventually")]
+	fn draw_err(&self, ui: &mut egui::Ui, err: &AppError, depth: usize) {
+		match err.sources().next().is_none() {
+			true => _ = ui.label(err.to_string()),
+			false =>
+				for source in err.sources() {
+					egui::CollapsingHeader::new(err.to_string())
+						.default_open(depth == 0)
+						.show(ui, |ui| self.draw_err(ui, &source, depth + 1));
+				},
+		}
+	}
+
+	/// Returns a list of errors to show in the error window
+	gen fn errs(&self, panels: &Panels) -> AppError {
+		let Some(profile_name) = panels.profile_name() else {
+			yield app_error!("No profile selected");
+			return;
+		};
+
+		if panels.get().is_empty() {
+			yield app_error!("Current profile ({profile_name}) has no panels");
 		}
 	}
 }

@@ -10,7 +10,8 @@
 	arbitrary_self_types,
 	thread_sleep_until,
 	try_entry,
-	default_field_values
+	default_field_values,
+	gen_blocks
 )]
 #![recursion_limit = "256"]
 
