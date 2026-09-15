@@ -372,12 +372,6 @@ impl Shader {
 	#[expect(unused_results, reason = "egui")]
 	fn draw_image_editor(&mut self, ui: &mut egui::Ui, slot: ImageSlot) {
 		ui.horizontal(|ui| {
-			_ = match slot {
-				ImageSlot::Prev => ui.weak("Previous"),
-				ImageSlot::Cur => ui.weak("Current"),
-				ImageSlot::Next => ui.weak("Next"),
-			};
-
 			let image = match slot {
 				ImageSlot::Prev => &mut self.images.prev,
 				ImageSlot::Cur => &mut self.images.cur,
