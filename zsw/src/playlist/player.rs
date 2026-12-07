@@ -3,8 +3,8 @@
 use {
 	super::Playlist,
 	core::{clone::Share, hash::BuildHasher},
-	std::{hash::RandomState, io, path::Path, sync::Arc},
-	zsw_util::{AppError, WalkDir},
+	std::{hash::RandomState, path::Path, sync::Arc},
+	zsw_util::AppError,
 };
 
 /// Playlist player.
@@ -29,7 +29,7 @@ impl PlaylistPlayer {
 	/// Creates a new player.
 	pub fn new(playlist: &Playlist) -> Result<Self, AppError> {
 		Ok(Self {
-			items:        self::load_playlist_items(playlist)?,
+			items:        playlist.fs_paths()?.iter().map(Share::share).map(Some).collect(),
 			cur_pos:      0,
 			random_state: RandomState::new(),
 		})
@@ -97,59 +97,4 @@ impl PlaylistPlayer {
 
 		Some((user_idx, item))
 	}
-}
-
-/// Loads all entries in a playlist
-// TODO: Cache this in the playlist itself
-fn load_playlist_items(playlist: &Playlist) -> Result<Vec<Option<Arc<Path>>>, AppError> {
-	let mut items = vec![];
-	for item in &playlist.items {
-		let builder = WalkDir::builder()
-			.recurse_symlink(item.follow_symlinks)
-			.max_depth(match item.recursive {
-				true => None,
-				false => Some(1),
-			});
-
-		let dir = match builder.build(item.path.as_path()) {
-			Ok(dir) => dir,
-			// If it wasn't a directory, just add it
-			Err(err) if err.kind() == io::ErrorKind::NotADirectory => {
-				items.push(Some(item.path.share()));
-				continue;
-			},
-			// Otherwise, this is a fatal error
-			Err(err) => {
-				let err = AppError::new(&err);
-				tracing::warn!("Unable to read directory {:?}: {err:?}", item.path);
-				continue;
-			},
-		};
-
-		for entry in dir {
-			let entry = match entry {
-				Ok(entry) => entry,
-				Err(err) => {
-					let err = AppError::new(&err);
-					tracing::warn!("Unable to read directory entry: {err:?}");
-					continue;
-				},
-			};
-
-			let file_type = match entry.file_type() {
-				Ok(file_type) => file_type,
-				Err(err) => {
-					let err = AppError::new(&err);
-					tracing::warn!("Unable to read directory entry file: {err:?}");
-					continue;
-				},
-			};
-
-			if !file_type.is_dir() {
-				items.push(Some(entry.path().into()));
-			}
-		}
-	}
-
-	Ok(items)
 }

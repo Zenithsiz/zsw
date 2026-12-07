@@ -6,8 +6,16 @@ mod ser;
 pub use self::player::PlaylistPlayer;
 
 use {
-	core::str::FromStr,
-	std::{borrow::Borrow, collections::BTreeMap, fmt, path::Path, sync::Arc},
+	core::{clone::Share, str::FromStr},
+	std::{
+		borrow::Borrow,
+		collections::BTreeMap,
+		fmt,
+		io,
+		path::Path,
+		sync::{Arc, OnceLock},
+	},
+	zsw_util::{AppError, WalkDir},
 };
 
 /// Playlists
@@ -19,7 +27,75 @@ pub type Playlists = BTreeMap<PlaylistName, Playlist>;
 #[serde(from = "ser::Playlist")]
 pub struct Playlist {
 	/// All items
-	pub items: Vec<PlaylistItem>,
+	items: Vec<PlaylistItem>,
+
+	/// Filesystem paths
+	fs_paths: OnceLock<Vec<Arc<Path>>>,
+}
+
+impl Playlist {
+	/// Returns all filesystem paths from this playlist.
+	///
+	/// Caches the result for future calls.
+	pub fn fs_paths(&self) -> Result<&[Arc<Path>], AppError> {
+		self.fs_paths
+			.get_or_try_init(|| self.read_fs_paths())
+			.map(Vec::as_slice)
+	}
+
+	/// Reads all paths from this playlist
+	fn read_fs_paths(&self) -> Result<Vec<Arc<Path>>, AppError> {
+		let mut items = vec![];
+		for item in &self.items {
+			let builder = WalkDir::builder()
+				.recurse_symlink(item.follow_symlinks)
+				.max_depth(match item.recursive {
+					true => None,
+					false => Some(1),
+				});
+
+			let dir = match builder.build(item.path.as_path()) {
+				Ok(dir) => dir,
+				// If it wasn't a directory, just add it
+				Err(err) if err.kind() == io::ErrorKind::NotADirectory => {
+					items.push(item.path.share());
+					continue;
+				},
+				// Otherwise, this is a fatal error
+				Err(err) => {
+					let err = AppError::new(&err);
+					tracing::warn!("Unable to read directory {:?}: {err:?}", item.path);
+					continue;
+				},
+			};
+
+			for entry in dir {
+				let entry = match entry {
+					Ok(entry) => entry,
+					Err(err) => {
+						let err = AppError::new(&err);
+						tracing::warn!("Unable to read directory entry: {err:?}");
+						continue;
+					},
+				};
+
+				let file_type = match entry.file_type() {
+					Ok(file_type) => file_type,
+					Err(err) => {
+						let err = AppError::new(&err);
+						tracing::warn!("Unable to read directory entry file: {err:?}");
+						continue;
+					},
+				};
+
+				if !file_type.is_dir() {
+					items.push(entry.path().into());
+				}
+			}
+		}
+
+		Ok(items)
+	}
 }
 
 /// Playlist item
@@ -33,7 +109,7 @@ pub struct PlaylistItem {
 impl From<ser::Playlist> for Playlist {
 	fn from(playlist: ser::Playlist) -> Self {
 		Self {
-			items: playlist
+			items:    playlist
 				.items
 				.into_iter()
 				.map(|item| PlaylistItem {
@@ -42,6 +118,7 @@ impl From<ser::Playlist> for Playlist {
 					recursive:       item.recursive,
 				})
 				.collect(),
+			fs_paths: OnceLock::new(),
 		}
 	}
 }

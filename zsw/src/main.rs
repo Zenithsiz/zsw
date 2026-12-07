@@ -10,7 +10,8 @@
 	thread_sleep_until,
 	try_entry,
 	default_field_values,
-	gen_blocks
+	gen_blocks,
+	once_cell_try
 )]
 #![recursion_limit = "256"]
 
