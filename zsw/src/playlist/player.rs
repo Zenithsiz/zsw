@@ -2,47 +2,36 @@
 
 use {
 	super::Playlist,
-	core::clone::Share,
-	rand::{rngs::StdRng, seq::SliceRandom},
-	std::{
-		collections::{HashSet, VecDeque},
-		io,
-		path::Path,
-		sync::Arc,
-	},
+	core::{clone::Share, hash::BuildHasher},
+	std::{hash::RandomState, io, path::Path, sync::Arc},
 	zsw_util::{AppError, WalkDir},
 };
 
-/// Playlist player
+/// Playlist player.
+///
+/// A player over a list of shuffled playlist items,.
+// Note: Shuffling is achieved by converting "user indices" (the indices
+//       passed into `PlaylistPlayer::get`) into "item indices" by hashing
+//       them using our `random_state` (which is randomized when creating the
+//       player, ensuring any two players have different shuffle orders),
+//       and using the hash to index the items (modulo their length).
+//       This implies that the items cannot change length, because that
+//       would change all the indices. To achieve this, we use a vector
+//       with holes `Vec<Option<_>>`.
 #[derive(Debug)]
 pub struct PlaylistPlayer {
-	/// All items
-	all_items: HashSet<Arc<Path>>,
-
-	/// Current items
-	cur_items: VecDeque<Arc<Path>>,
-
-	/// Number of old items to keep
-	max_old_items: usize,
-
-	/// Current item position (within `cur_items`)
-	cur_pos: usize,
-
-	/// Rng
-	rng: StdRng,
+	items:        Vec<Option<Arc<Path>>>,
+	cur_pos:      usize,
+	random_state: RandomState,
 }
 
 impl PlaylistPlayer {
-	/// Creates a new, empty, player
+	/// Creates a new player.
 	pub fn new(playlist: &Playlist) -> Result<Self, AppError> {
-		let all_items = self::load_playlist_items(playlist)?;
-
 		Ok(Self {
-			all_items,
-			cur_items: VecDeque::new(),
-			max_old_items: 100,
-			cur_pos: 0,
-			rng: rand::make_rng(),
+			items:        self::load_playlist_items(playlist)?,
+			cur_pos:      0,
+			random_state: RandomState::new(),
 		})
 	}
 
@@ -51,107 +40,69 @@ impl PlaylistPlayer {
 		self.cur_pos
 	}
 
-	/// Returns the number of items until a shuffle is necessary
-	pub fn remaining_until_shuffle(&self) -> usize {
-		self.cur_items.len().saturating_sub(self.cur_pos)
-	}
+	/// Removes an item from the playlist.
+	///
+	/// # Time complexity
+	/// This is an `O(N)` operation, with `N` being the number
+	/// of items in this player plus the number of removed items.
+	pub fn remove(&mut self, path: &Arc<Path>) {
+		// Note: Item removal won't happen often (only when an item has errors),
+		//       so this `O(N)` approach is fine.
+		for item_opt in &mut self.items {
+			let Some(item) = item_opt else { continue };
+			if !Arc::ptr_eq(item, path) {
+				continue;
+			}
 
-	/// Removes an item from the playlist
-	pub fn remove(&mut self, path: &Path) {
+			*item_opt = None;
+			return;
+		}
+
 		// TODO: Do we care if the path didn't exist?
-		_ = self.all_items.remove(path);
-
-		// Remove all matches from the current items, adjusting the indexes along the way
-		let mut cur_idx = 0;
-		self.cur_items.retain(|item| {
-			// If this isn't the item, go next
-			if &**item != path {
-				cur_idx += 1;
-				return true;
-			}
-
-			// Else if this is the item, and our current position
-			// is after it, adjust the current position
-			// Note: Since we're removing the item, we don't increase `cur_idx`.
-			if self.cur_pos > cur_idx {
-				self.cur_pos -= 1;
-			}
-
-			false
-		});
 	}
 
 	/// Steps the player backwards.
 	///
 	/// Returns `Err(())` if there is no previous item.
 	pub fn step_prev(&mut self) -> Result<(), ()> {
-		// If we're empty or at the start, we can't retract
-		if self.all_items.is_empty() || self.cur_pos == 0 {
-			return Err(());
-		}
-
-		self.cur_pos -= 1;
+		self.cur_pos = self.cur_pos.checked_sub(1).ok_or(())?;
 		Ok(())
 	}
 
 	/// Steps the player forward
 	pub fn step_next(&mut self) {
-		// If we're at the end, refill
-		if self.remaining_until_shuffle() == 0 {
-			self.refill();
-		}
-
 		self.cur_pos += 1;
-	}
-
-	/// Refills the playlist items
-	///
-	/// Does not move the image that's currently selected,
-	/// but may change the value of the current position.
-	fn refill(&mut self) {
-		// If we're empty, we can't fill
-		if self.all_items.is_empty() {
-			return;
-		}
-
-		// Shuffle in all the new items
-		let mut new_items = self.all_items.iter().map(Share::share).collect::<Vec<_>>();
-		new_items.shuffle(&mut self.rng);
-		self.cur_items.extend(new_items);
-
-		// And drop any old items from the back
-		if let Some(old_items) = self.cur_pos.checked_sub(self.max_old_items) {
-			_ = self.cur_items.drain(..old_items);
-			self.cur_pos -= old_items;
-		}
 	}
 
 	/// Gets an item in this player by index.
 	///
-	/// Returns it's absolute index.
-	///
-	/// The index `0` is the current item, with negative indices
+	/// `rel_idx == 0` is the current item, with negative indices
 	/// corresponding to past items, and positive indices to future
 	/// items.
-	pub fn get(&mut self, rel_idx: isize) -> Option<(usize, Arc<Path>)> {
-		// If the index being asked for is positive and doesn't exist yet, try to refill
-		if let Ok(rel_idx) = usize::try_from(rel_idx) &&
-			self.remaining_until_shuffle() <= rel_idx
-		{
-			self.refill();
+	///
+	/// # Return
+	/// The *absolute* index of the item alongside it
+	pub fn get(&self, rel_idx: isize) -> Option<(usize, &Arc<Path>)> {
+		// Note: This check is needed because we do `% self.items.len()`, which
+		//       would panic when empty
+		if self.items.is_empty() {
+			return None;
 		}
 
-		let idx = self.cur_pos.checked_add_signed(rel_idx)?;
-		let item = self.cur_items.get(idx)?;
+		let user_idx = self.cur_pos.checked_add_signed(rel_idx)?;
+		let item_idx = self.random_state.hash_one(user_idx);
+		let item_idx = item_idx as usize % self.items.len();
 
-		Some((idx, item.share()))
+		let item = self.items[item_idx].as_ref()?;
+
+		Some((user_idx, item))
 	}
 }
 
 /// Loads all entries in a playlist
 // TODO: Cache this in the playlist itself
-fn load_playlist_items(playlist: &Playlist) -> Result<HashSet<Arc<Path>>, AppError> {
-	let mut items = HashSet::new();
+fn load_playlist_items(playlist: &Playlist) -> Result<Vec<Option<Arc<Path>>>, AppError> {
+	let mut items = vec![];
 	for item in &playlist.items {
 		let builder = WalkDir::builder()
 			.recurse_symlink(item.follow_symlinks)
@@ -164,7 +115,7 @@ fn load_playlist_items(playlist: &Playlist) -> Result<HashSet<Arc<Path>>, AppErr
 			Ok(dir) => dir,
 			// If it wasn't a directory, just add it
 			Err(err) if err.kind() == io::ErrorKind::NotADirectory => {
-				_ = items.insert(item.path.share());
+				items.push(Some(item.path.share()));
 				continue;
 			},
 			// Otherwise, this is a fatal error
@@ -195,7 +146,7 @@ fn load_playlist_items(playlist: &Playlist) -> Result<HashSet<Arc<Path>>, AppErr
 			};
 
 			if !file_type.is_dir() {
-				_ = items.insert(entry.path().into());
+				items.push(Some(entry.path().into()));
 			}
 		}
 	}

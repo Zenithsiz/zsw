@@ -134,6 +134,7 @@ impl Shader {
 
 		self.prev_image.try_load(|tx| {
 			let wgpu_shared = wgpu.share();
+			let path = path.share();
 			zsw_util::spawn_task(format!("Load image {path:?}"), move || {
 				let image_res = self::load(&wgpu_shared, &path, max_image_size);
 				_ = tx.send(ImageLoadRes { path, image_res });
@@ -157,6 +158,7 @@ impl Shader {
 
 		self.next_image.try_load(|tx| {
 			let wgpu_shared = wgpu.share();
+			let path = path.share();
 			zsw_util::spawn_task(format!("Load image {path:?}"), move || {
 				let image_res = self::load(&wgpu_shared, &path, max_image_size);
 				_ = tx.send(ImageLoadRes { path, image_res });

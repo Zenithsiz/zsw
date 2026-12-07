@@ -214,7 +214,7 @@ impl Images {
 	///
 	/// If an image is not scheduled, schedules it, even after
 	/// successfully returning an image
-	fn next_image(&mut self, playlist_player: &mut PlaylistPlayer, wgpu: &Arc<Wgpu>) -> Option<ImageLoadRes> {
+	fn next_image(&mut self, playlist_player: &PlaylistPlayer, wgpu: &Arc<Wgpu>) -> Option<ImageLoadRes> {
 		// Schedule it and try to take any existing image result
 		_ = self.schedule_load_image(playlist_player, wgpu);
 		self.next_image.take()
@@ -223,11 +223,7 @@ impl Images {
 	/// Schedules a new image.
 	///
 	/// If the image is loaded, returns it
-	fn schedule_load_image(
-		&mut self,
-		playlist_player: &mut PlaylistPlayer,
-		wgpu: &Arc<Wgpu>,
-	) -> Option<&mut ImageLoadRes> {
+	fn schedule_load_image(&mut self, playlist_player: &PlaylistPlayer, wgpu: &Arc<Wgpu>) -> Option<&mut ImageLoadRes> {
 		// If we're loaded, just return it
 		// Note: We can't use if-let due to a borrow-checker limitation
 		if self.next_image.get().is_some() {
@@ -246,6 +242,7 @@ impl Images {
 
 		self.next_image.try_load(|tx| {
 			let wgpu_shared = wgpu.share();
+			let path = path.share();
 			zsw_util::spawn_task(format!("Load image {path:?}"), move || {
 				let image_res = self::load(&wgpu_shared, &path, max_image_size);
 				_ = tx.send(ImageLoadRes {
