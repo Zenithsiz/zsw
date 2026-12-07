@@ -18,19 +18,19 @@ impl PanelVertex {
 	/// The quad used to render panels with.
 	pub const QUAD: [Self; 4] = [
 		Self {
-			pos: [-1.0, -1.0],
+			pos: [-1.0, 1.0],
 			uvs: [0.0, 0.0],
 		},
 		Self {
-			pos: [1.0, -1.0],
+			pos: [1.0, 1.0],
 			uvs: [1.0, 0.0],
 		},
 		Self {
-			pos: [-1.0, 1.0],
+			pos: [-1.0, -1.0],
 			uvs: [0.0, 1.0],
 		},
 		Self {
-			pos: [1.0, 1.0],
+			pos: [1.0, -1.0],
 			uvs: [1.0, 1.0],
 		},
 	];
