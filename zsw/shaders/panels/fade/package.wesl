@@ -27,14 +27,22 @@ var<uniform> uniforms: Uniforms;
 struct VertexOutput {
     @builtin(position) pos: vec4<f32>,
 
-    @location(0) uvs: vec2<f32>,
+    @location(0) prev_uvs: vec2<f32>,
+    @location(1) cur_uvs: vec2<f32>,
+    @location(2) next_uvs: vec2<f32>,
 }
 
 @vertex
 fn vs_main(@location(0) pos: vec2<f32>, @location(1) uvs: vec2<f32>) -> VertexOutput {
     var out: VertexOutput;
-    out.pos = uniforms.pos_matrix * vec4<f32>(pos, 0.0, 1.0);
-    out.uvs = uvs;
+    out.pos = uniforms.pos_matrix * vec4(pos, 0.0, 1.0);
+
+    // TODO: Remove this line once `naga` doesn't panic.
+    var uniforms = uniforms;
+
+    out.prev_uvs = uniforms.images.prev.uvs_matrix * vec3(uvs, 1.0);
+    out.cur_uvs = uniforms.images.cur.uvs_matrix * vec3(uvs, 1.0);
+    out.next_uvs = uniforms.images.next.uvs_matrix * vec3(uvs, 1.0);
     return out;
 }
 
@@ -48,24 +56,14 @@ var next_image: texture_2d<f32>;
 @group(1) @binding(3)
 var image_sampler: sampler;
 
-fn image_sample(
-    in_uvs: vec2<f32>,
-    image: texture_2d<f32>,
-    image_uniforms: ImageUniforms,
-) -> vec4<f32> {
-    var uvs = image_uniforms.uvs_matrix * vec3(in_uvs, 1.0);
-    let color = textureSample(image, image_sampler, uvs);
-    return vec4(color.rgb, image_uniforms.alpha);
-}
-
 @fragment
 fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
-    let prev_color = image_sample(in.uvs, prev_image, uniforms.images.prev);
-    let cur_color = image_sample(in.uvs, cur_image, uniforms.images.cur);
-    let next_color = image_sample(in.uvs, next_image, uniforms.images.next);
+    let prev_color = textureSample(prev_image, image_sampler, in.prev_uvs);
+    let cur_color = textureSample(cur_image, image_sampler, in.cur_uvs);
+    let next_color = textureSample(next_image, image_sampler, in.next_uvs);
 
-    var color = (prev_color.rgb * prev_color.a + cur_color.rgb * cur_color.a
-            + next_color.rgb * next_color.a);
-
+    var color =
+        (prev_color.rgb * uniforms.images.prev.alpha + cur_color.rgb * uniforms.images.cur.alpha
+            + next_color.rgb * uniforms.images.next.alpha);
     return vec4(color, 1.0);
 }
