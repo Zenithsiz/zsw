@@ -2,8 +2,7 @@
 
 /// Image uniforms
 struct ImageUniforms {
-	image_ratio: vec2<f32>,
-	progress: f32,
+	uvs_matrix: mat3x2<f32>,
 	alpha: f32,
 }
 
@@ -18,10 +17,6 @@ struct ImagesUniforms {
 struct Uniforms {
 	pos_matrix: mat4x4<f32>,
 	images: ImagesUniforms,
-
-	#ifdef FADE_OUT
-		strength: f32,
-	#endif
 };
 
 /// Uniforms
@@ -55,16 +50,7 @@ fn vs_main(
 @group(1) @binding(3) var image_sampler: sampler;
 
 fn image_sample(in_uvs: vec2<f32>, image: texture_2d<f32>, image_uniforms: ImageUniforms) -> vec4<f32> {
-	// Calculate the uvs for this pixel
-	let uvs_offset = (vec2(1.0, 1.0) - image_uniforms.image_ratio) * image_uniforms.progress;
-	var uvs = in_uvs * image_uniforms.image_ratio + uvs_offset;
-
-	#ifdef FADE_OUT
-		let mid = image_uniforms.image_ratio / 2.0 + uvs_offset;
-		uvs = mid + (uvs - mid) * pow(image_uniforms.alpha, uniforms.strength);
-	#endif
-
-	// Otherwise, we'll sample and return the color
+	var uvs = image_uniforms.uvs_matrix * vec3(in_uvs, 1.0);
 	let color = textureSample(image, image_sampler, uvs);
 	return vec4(color.rgb, image_uniforms.alpha);
 }

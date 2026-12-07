@@ -12,7 +12,7 @@ use {
 	},
 	chrono::TimeDelta,
 	core::{cmp, time::Duration},
-	euclid::default::{Point2D, Vector2D},
+	euclid::default::{Point2D, Transform2D, Vector2D},
 	std::sync::{Arc, OnceLock},
 	zsw_util::Rect,
 	zsw_wgpu::Wgpu,
@@ -229,9 +229,9 @@ impl Shader {
 			let image_uniforms = |image: Option<&Image>, image_slot| -> uniform::fade::Image {
 				let Some(image) = image else {
 					return uniform::fade::Image {
-						image_ratio: uniform::Vec2([1.0, 1.0]),
-						progress:    0.0,
-						alpha:       0.0,
+						uvs_matrix: uniform::Matrix3x2(Transform2D::identity().to_arrays()),
+						alpha:      0.0,
+						_unused:    [0; _],
 					};
 				};
 
@@ -269,15 +269,32 @@ impl Shader {
 					},
 				};
 
-				// Calculate the position matrix for the panel
+				// Calculate the uv matrix for this image.
 				let image_size = image.texture_view.texture().size();
 				let image_size = Vector2D::new(image_size.width, image_size.height);
 				let image_ratio = geometry::image_ratio(geometry.rect, image_size);
 
+				let uvs_offset = (Vector2D::new(1.0, 1.0) - image_ratio) * progress;
+
+				let uvs_matrix = Transform2D::identity()
+					.then_scale(image_ratio.x, image_ratio.y)
+					.then_translate(uvs_offset);
+				let uvs_matrix = match self.kind {
+					Kind::Basic => uvs_matrix,
+					Kind::Out { strength } => {
+						let mid = image_ratio / 2.0 + uvs_offset;
+						let scale = alpha.powf(strength);
+						uvs_matrix
+							.then_translate(-mid)
+							.then_scale(scale, scale)
+							.then_translate(mid)
+					},
+				};
+
 				uniform::fade::Image {
-					image_ratio: uniform::Vec2(image_ratio.into()),
-					progress,
+					uvs_matrix: uniform::Matrix3x2(uvs_matrix.to_arrays()),
 					alpha,
+					_unused: [0; _],
 				}
 			};
 
@@ -290,19 +307,7 @@ impl Shader {
 			let geometry_uniforms = geometry.images.uniforms(wgpu, &shared.images);
 			let pos_matrix = geometry::pos_matrix(geometry.rect, surface_geometry);
 			let pos_matrix = uniform::Matrix4x4(pos_matrix.to_arrays());
-			match self.kind {
-				Kind::Basic => wgpu.write_buffer(&geometry_uniforms.buffer, &uniform::fade::Basic {
-					pos_matrix,
-					images,
-					_unused: [0; _],
-				}),
-				Kind::Out { strength } => wgpu.write_buffer(&geometry_uniforms.buffer, &uniform::fade::Out {
-					pos_matrix,
-					images,
-					strength,
-					_unused: [0; _],
-				}),
-			}
+			wgpu.write_buffer(&geometry_uniforms.buffer, &uniform::fade::Fade { pos_matrix, images });
 
 			// Bind the geometry uniforms
 			render_pass.set_bind_group(0, &geometry_uniforms.bind_group, &[]);

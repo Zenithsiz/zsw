@@ -437,11 +437,8 @@ fn create_image_geometry_uniforms(wgpu: &Wgpu, shared: &Shared) -> GeometryUnifo
 	let buffer_descriptor = wgpu::BufferDescriptor {
 		label:              Some("zsw-panel-fade-geometry-uniforms-buffer"),
 		usage:              wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
-		size:               u64::try_from(
-			zsw_util::array_max(&[size_of::<uniform::fade::Basic>(), size_of::<uniform::fade::Out>()])
-				.expect("No max uniform size"),
-		)
-		.expect("Maximum uniform size didn't fit into a `u64`"),
+		size:               u64::try_from(size_of::<uniform::fade::Fade>())
+			.expect("Maximum uniform size didn't fit into a `u64`"),
 		mapped_at_creation: false,
 	};
 	let buffer = wgpu.device.create_buffer(&buffer_descriptor);

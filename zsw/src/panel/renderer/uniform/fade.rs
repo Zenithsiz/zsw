@@ -1,7 +1,7 @@
 //! Fade uniforms
 
 use {
-	super::{Matrix4x4, Vec2},
+	super::{Matrix3x2, Matrix4x4},
 	bytemuck::{Pod, Zeroable},
 };
 
@@ -10,9 +10,10 @@ use {
 #[derive(Zeroable, Pod)]
 #[repr(C)]
 pub struct Image {
-	pub image_ratio: Vec2,
-	pub progress:    f32,
-	pub alpha:       f32,
+	pub uvs_matrix: Matrix3x2,
+	pub alpha:      f32,
+
+	pub _unused: [u32; 1],
 }
 
 /// Images
@@ -25,25 +26,11 @@ pub struct Images {
 	pub next: Image,
 }
 
-/// Fade
+/// Fade (Basic / Out)
 #[derive(PartialEq, Clone, Copy, Default, Debug)]
 #[derive(Zeroable, Pod)]
 #[repr(C)]
-pub struct Basic {
+pub struct Fade {
 	pub pos_matrix: Matrix4x4,
 	pub images:     Images,
-
-	pub _unused: [u32; 4],
-}
-
-/// Fade-out
-#[derive(PartialEq, Clone, Copy, Default, Debug)]
-#[derive(Zeroable, Pod)]
-#[repr(C)]
-pub struct Out {
-	pub pos_matrix: Matrix4x4,
-	pub images:     Images,
-	pub strength:   f32,
-
-	pub _unused: [u32; 3],
 }
