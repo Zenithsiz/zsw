@@ -4,7 +4,6 @@
 	stmt_expr_attributes,
 	oneshot_channel,
 	str_as_str,
-	unwrap_infallible,
 	share_trait,
 	duration_integer_division,
 	arbitrary_self_types,
