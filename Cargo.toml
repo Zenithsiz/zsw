@@ -63,7 +63,6 @@ debug = true
 
 [workspace.lints]
 
-clippy.absolute_paths                    = "warn"
 clippy.allow_attributes                  = "warn"
 clippy.assigning_clones                  = "warn"
 clippy.clone_on_ref_ptr                  = "warn"
@@ -182,3 +181,7 @@ clippy.iter_with_drain = "allow"
 
 # We need to this to cfg out rust-analyzer
 rust.unexpected_cfgs = { check-cfg = ['cfg(rust_analyzer)'], level = "warn" }
+
+# TODO: This lint currently always triggers inside of use statement groups.
+#       Once `https://github.com/rust-lang/rust-clippy/issues/18123` is fixed, remove this
+clippy.absolute_paths = "allow"
