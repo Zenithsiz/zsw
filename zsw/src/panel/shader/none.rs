@@ -140,10 +140,10 @@ impl Kind {
 		}
 	}
 
-	/// Returns this kind's module as json
-	pub fn module_json(self) -> &'static str {
+	/// Returns this kind's wgsl
+	pub fn wgsl(self) -> &'static str {
 		match self {
-			Self::Basic => include_str!(concat!(env!("OUT_DIR"), "/shaders/panels/none.json")),
+			Self::Basic => include_str!(concat!(env!("OUT_DIR"), "/shaders/panels/none.wgsl")),
 		}
 	}
 }

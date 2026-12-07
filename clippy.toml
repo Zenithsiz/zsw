@@ -6,9 +6,6 @@ absolute-paths-allowed-crates = [
 	# `tracing_subscriber::fmt` makes this ambiguous with `std::fmt`
 	"tracing_subscriber",
 
-	# Crate consists of only nondescript modules
-	"naga_oil",
-
 	# Some modules are named generically, so we can't import them (e.g. `egui::util`)
 	"egui",
 

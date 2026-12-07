@@ -68,12 +68,12 @@ impl PanelKind {
 		}
 	}
 
-	/// Returns this kind's module as json
-	pub fn module_json(self) -> &'static str {
+	/// Returns this kind's wgsl
+	pub fn wgsl(self) -> &'static str {
 		match self {
-			Self::None(kind) => kind.module_json(),
-			Self::Fade(kind) => kind.module_json(),
-			Self::Slide(kind) => kind.module_json(),
+			Self::None(kind) => kind.wgsl(),
+			Self::Fade(kind) => kind.wgsl(),
+			Self::Slide(kind) => kind.wgsl(),
 		}
 	}
 }

@@ -315,14 +315,10 @@ fn create_render_pipeline(
 	let shader_name = kind.name();
 	tracing::debug!("Creating render pipeline {render_pipeline_name:?} for shader {shader_name:?}");
 
-	// Parse the shader from the build script
-	let shader_module =
-		serde_json::from_str::<naga::Module>(kind.module_json()).context("Serialized shader module was invalid")?;
-
 	// Load the shader
 	let shader_descriptor = wgpu::ShaderModuleDescriptor {
 		label:  Some(&format!("zsw-panel-shader[name={shader_name:?}]")),
-		source: wgpu::ShaderSource::Naga(Cow::Owned(shader_module)),
+		source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(kind.wgsl())),
 	};
 	let shader = wgpu.device.create_shader_module(shader_descriptor);
 
