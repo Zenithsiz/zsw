@@ -15,7 +15,15 @@ struct ImagesUniforms {
 
 /// Uniforms
 struct Uniforms {
-    pos_matrix: mat4x4<f32>,
+    pos_matrix: mat3x2<f32>,
+    // TODO: Until wgpu supports `uniform_buffer_standard_layout`,
+    //       we need this padding to ensure that `images` has an
+    //       alignment of 16 bytes.
+    //       This should also be an `array<u32, 2>` to fit the actual
+    //       padding, but that has an alignment of 16 bytes too, so
+    //       just a single u32 is enough to move the next field into
+    //       alignment.
+    padding: u32,
     images: ImagesUniforms,
 }
 
@@ -35,7 +43,7 @@ struct VertexOutput {
 @vertex
 fn vs_main(@location(0) pos: vec2<f32>, @location(1) uvs: vec2<f32>) -> VertexOutput {
     var out: VertexOutput;
-    out.pos = uniforms.pos_matrix * vec4(pos, 0.0, 1.0);
+    out.pos = vec4(uniforms.pos_matrix * vec3(pos, 1.0), 0.0, 1.0);
 
     // TODO: Remove this line once `naga` doesn't panic.
     var uniforms = uniforms;

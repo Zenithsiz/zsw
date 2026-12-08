@@ -1,7 +1,7 @@
 //! Fade uniforms
 
 use {
-	super::{Matrix3x2, Matrix4x4},
+	super::Matrix3x2,
 	bytemuck::{Pod, Zeroable},
 };
 
@@ -13,7 +13,7 @@ pub struct Image {
 	pub uvs_matrix: Matrix3x2,
 	pub alpha:      f32,
 
-	pub _unused: [u32; 1],
+	pub _padding: [u32; 1],
 }
 
 /// Images
@@ -31,6 +31,12 @@ pub struct Images {
 #[derive(Zeroable, Pod)]
 #[repr(C)]
 pub struct Fade {
-	pub pos_matrix: Matrix4x4,
-	pub images:     Images,
+	pub pos_matrix: Matrix3x2,
+
+	// TODO: Until wgpu supports `uniform_buffer_standard_layout`,
+	//       we need this padding to ensure that `images` has an
+	//       alignment of 16 bytes.
+	pub _padding: [u32; 2],
+
+	pub images: Images,
 }

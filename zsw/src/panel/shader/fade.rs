@@ -231,7 +231,7 @@ impl Shader {
 					return uniform::fade::Image {
 						uvs_matrix: uniform::Matrix3x2(Transform2D::identity().to_arrays()),
 						alpha:      0.0,
-						_unused:    [0; _],
+						_padding:   [0; _],
 					};
 				};
 
@@ -294,7 +294,7 @@ impl Shader {
 				uniform::fade::Image {
 					uvs_matrix: uniform::Matrix3x2(uvs_matrix.to_arrays()),
 					alpha,
-					_unused: [0; _],
+					_padding: [0; _],
 				}
 			};
 
@@ -306,8 +306,12 @@ impl Shader {
 
 			let geometry_uniforms = geometry.images.uniforms(wgpu, &shared.images);
 			let pos_matrix = geometry::pos_matrix(geometry.rect, surface_geometry);
-			let pos_matrix = uniform::Matrix4x4(pos_matrix.to_arrays());
-			wgpu.write_buffer(&geometry_uniforms.buffer, &uniform::fade::Fade { pos_matrix, images });
+			let pos_matrix = uniform::Matrix3x2(pos_matrix.to_arrays());
+			wgpu.write_buffer(&geometry_uniforms.buffer, &uniform::fade::Fade {
+				pos_matrix,
+				_padding: [0; _],
+				images,
+			});
 
 			// Bind the geometry uniforms
 			render_pass.set_bind_group(0, &geometry_uniforms.bind_group, &[]);

@@ -2,7 +2,7 @@
 
 /// Uniforms
 struct Uniforms {
-    pos_matrix: mat4x4<f32>,
+    pos_matrix: mat3x2<f32>,
     image_ratio: vec2<f32>,
     offset: vec2<f32>,
 }
@@ -54,7 +54,7 @@ fn vs_main(@location(0) in_pos: vec2<f32>, @location(1) in_uvs: vec2<f32>) -> Ve
     }
 
     var out: VertexOutput;
-    out.pos = uniforms.pos_matrix * vec4<f32>(pos, 0.0, 1.0);
+    out.pos = vec4(uniforms.pos_matrix * vec3(pos, 1.0), 0.0, 1.0);
     out.uvs = uvs;
     return out;
 }

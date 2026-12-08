@@ -3,7 +3,7 @@
 // TODO: Move these out of here elsewhere. Some are generic, but some are shader specific
 
 use {
-	euclid::default::{Transform3D, Vector2D},
+	euclid::default::{Transform2D, Vector2D},
 	num_rational::Rational32,
 	zsw_util::Rect,
 };
@@ -18,7 +18,7 @@ pub fn relative_to(mut geometry: Rect<i32, u32>, other: Rect<i32, u32>) -> Rect<
 // Note: This matrix simply goes from a geometry in physical units
 //       onto shader coordinates.
 #[must_use]
-pub fn pos_matrix(geometry: Rect<i32, u32>, surface_geometry: Rect<i32, u32>) -> Transform3D<f32> {
+pub fn pos_matrix(geometry: Rect<i32, u32>, surface_geometry: Rect<i32, u32>) -> Transform2D<f32> {
 	let geometry = self::relative_to(geometry, surface_geometry);
 
 	let x_scale = geometry.size.x as f32 / surface_geometry.size.x as f32;
@@ -27,12 +27,11 @@ pub fn pos_matrix(geometry: Rect<i32, u32>, surface_geometry: Rect<i32, u32>) ->
 	let x_offset = geometry.pos.x as f32 / surface_geometry.size.x as f32;
 	let y_offset = geometry.pos.y as f32 / surface_geometry.size.y as f32;
 
-	let translation = Transform3D::translation(
+	let translation = Transform2D::translation(
 		-1.0 + x_scale + 2.0 * x_offset, //
 		1.0 - y_scale - 2.0 * y_offset,
-		0.0,
 	);
-	translation.pre_scale(x_scale, y_scale, 1.0)
+	translation.pre_scale(x_scale, y_scale)
 }
 
 /// Calculates an image's ratio for this panel geometry
