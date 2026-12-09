@@ -1,24 +1,33 @@
 //! Rect
 
 use {
-	crate::AppError,
+	crate::{
+		AppError,
+		unit::{self, SurfacePoint},
+	},
 	app_error::Context,
-	euclid::default::{Point2D, Vector2D},
+	euclid::{Point2D, Vector2D},
 	serde::de,
 	std::{borrow::Cow, fmt, str::FromStr},
 };
 
 /// A rectangle
 #[derive(PartialEq, Eq, Clone, Copy, Hash, Debug)]
-pub struct Rect<P, S = P> {
+pub struct Rect<P, S, U> {
 	/// Position
-	pub pos: Point2D<P>,
+	pub pos: Point2D<P, U>,
 
 	/// Size
-	pub size: Vector2D<S>,
+	pub size: Vector2D<S, U>,
 }
 
-impl Rect<i32, u32> {
+/// A surface rectangle
+pub type SurfaceRect = Rect<i32, u32, unit::Surface>;
+
+/// A unit rectangle
+pub type UnitRect = Rect<f32, f32, unit::Unit>;
+
+impl SurfaceRect {
 	/// Returns a rect with 0 in position and size
 	#[must_use]
 	pub fn zero() -> Self {
@@ -52,7 +61,7 @@ impl Rect<i32, u32> {
 	/// # Panics
 	/// Panics if any component of `max` is less than any corresponding component of `min`
 	#[must_use]
-	pub fn from_min_max(min: Point2D<i32>, max: Point2D<i32>) -> Self {
+	pub fn from_min_max(min: SurfacePoint, max: SurfacePoint) -> Self {
 		Self {
 			pos:  min,
 			size: (max - min).cast(),
@@ -61,7 +70,7 @@ impl Rect<i32, u32> {
 
 	/// Returns the min position of this rectangle
 	#[must_use]
-	pub fn min(self) -> Point2D<i32> {
+	pub fn min(self) -> SurfacePoint {
 		self.pos
 	}
 
@@ -70,7 +79,7 @@ impl Rect<i32, u32> {
 	/// # Panics
 	/// Panics if the max point would overflow a `i32::MAX`
 	#[must_use]
-	pub fn max(self) -> Point2D<i32> {
+	pub fn max(self) -> SurfacePoint {
 		Point2D::new(
 			self.pos.x.checked_add_unsigned(self.size.x).expect("Overflow"),
 			self.pos.y.checked_add_unsigned(self.size.y).expect("Overflow"),
@@ -82,7 +91,7 @@ impl Rect<i32, u32> {
 	/// # Panics
 	/// Panics if the middle point would overflow a `i32::MAX`
 	#[must_use]
-	pub fn center(self) -> Point2D<i32> {
+	pub fn center(self) -> SurfacePoint {
 		Point2D::new(
 			self.pos.x.checked_add_unsigned(self.size.x / 2).expect("Overflow"),
 			self.pos.y.checked_add_unsigned(self.size.y / 2).expect("Overflow"),
@@ -106,7 +115,7 @@ impl Rect<i32, u32> {
 	/// # Panics
 	/// Panics if the max point would overflow a `i32::MAX`
 	#[must_use]
-	pub fn contains(self, point: Point2D<i32>) -> bool {
+	pub fn contains(self, point: SurfacePoint) -> bool {
 		point.x >= self.pos.x &&
 			point.x <= self.pos.x.checked_add_unsigned(self.size.x).expect("Overflow") &&
 			point.y >= self.pos.y &&
@@ -135,7 +144,7 @@ impl Rect<i32, u32> {
 	}
 }
 
-impl fmt::Display for Rect<i32, u32> {
+impl fmt::Display for SurfaceRect {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
 		write!(f, "{}x{}", self.size.x, self.size.y)?;
 
@@ -147,7 +156,7 @@ impl fmt::Display for Rect<i32, u32> {
 	}
 }
 
-impl FromStr for Rect<i32, u32> {
+impl FromStr for SurfaceRect {
 	type Err = AppError;
 
 	fn from_str(s: &str) -> Result<Self, Self::Err> {
@@ -180,7 +189,7 @@ impl FromStr for Rect<i32, u32> {
 	}
 }
 
-impl<'de> serde::Deserialize<'de> for Rect<i32, u32> {
+impl<'de> serde::Deserialize<'de> for SurfaceRect {
 	fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
 	where
 		D: serde::Deserializer<'de>,
@@ -190,7 +199,7 @@ impl<'de> serde::Deserialize<'de> for Rect<i32, u32> {
 	}
 }
 
-impl serde::Serialize for Rect<i32, u32> {
+impl serde::Serialize for SurfaceRect {
 	fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
 	where
 		S: serde::Serializer,

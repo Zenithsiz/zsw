@@ -12,9 +12,12 @@ use {
 	},
 	chrono::TimeDelta,
 	core::{cmp, time::Duration},
-	euclid::default::{Point2D, Transform2D, Vector2D},
+	euclid::Vector2D,
 	std::sync::{Arc, OnceLock},
-	zsw_util::Rect,
+	zsw_util::{
+		SurfaceRect,
+		unit::{NdcTransform2D, NdcVector2D, SurfacePoint, UnitTransform},
+	},
 	zsw_wgpu::Wgpu,
 };
 
@@ -76,12 +79,12 @@ impl Shader {
 	}
 
 	/// Returns if any geometries in this panel intersects `rect`
-	pub fn any_intersects(&self, rect: Rect<i32, u32>) -> bool {
+	pub fn any_intersects(&self, rect: SurfaceRect) -> bool {
 		self.geometries.iter().any(|geometry| geometry.rect.intersects(rect))
 	}
 
 	/// Returns if any geometries in this panel contain `pos`
-	pub fn any_contain(&self, pos: Point2D<i32>) -> bool {
+	pub fn any_contain(&self, pos: SurfacePoint) -> bool {
 		self.geometries.iter().any(|geometry| geometry.rect.contains(pos))
 	}
 
@@ -216,7 +219,7 @@ impl Shader {
 		&mut self,
 		shared: &Shared,
 		wgpu: &Arc<Wgpu>,
-		surface_geometry: Rect<i32, u32>,
+		surface_geometry: SurfaceRect,
 		render_pass: &mut wgpu::RenderPass<'_>,
 	) {
 		let p = self.progress_norm();
@@ -229,7 +232,7 @@ impl Shader {
 			let image_uniforms = |image: Option<&Image>, image_slot| -> uniform::fade::Image {
 				let Some(image) = image else {
 					return uniform::fade::Image {
-						uvs_matrix: uniform::Matrix3x2(Transform2D::identity().to_arrays()),
+						uvs_matrix: uniform::Matrix3x2(<UnitTransform>::identity().to_arrays()),
 						alpha:      0.0,
 						_padding:   [0; _],
 					};
@@ -274,9 +277,9 @@ impl Shader {
 				let image_size = Vector2D::new(image_size.width, image_size.height);
 				let image_ratio = geometry::image_ratio(geometry.rect, image_size);
 
-				let uvs_offset = (Vector2D::new(1.0, 1.0) - image_ratio) * progress;
+				let uvs_offset = (NdcVector2D::new(1.0, 1.0) - image_ratio) * progress;
 
-				let uvs_matrix = Transform2D::identity()
+				let uvs_matrix = <NdcTransform2D>::identity()
 					.then_scale(image_ratio.x, image_ratio.y)
 					.then_translate(uvs_offset);
 				let uvs_matrix = match self.kind {
@@ -325,7 +328,7 @@ impl Shader {
 	}
 
 	#[expect(unused_results, reason = "egui")]
-	pub fn draw_editor(&mut self, ui: &mut egui::Ui, wgpu: &Arc<Wgpu>, surface_geometry: Rect<i32, u32>) {
+	pub fn draw_editor(&mut self, ui: &mut egui::Ui, wgpu: &Arc<Wgpu>, surface_geometry: SurfaceRect) {
 		ui.checkbox(&mut self.paused, "Paused");
 		ui.collapsing("Geometries", |ui| {
 			for (geometry_idx, geometry) in self.geometries.iter().enumerate() {
@@ -398,12 +401,12 @@ impl Shader {
 /// Geometry
 #[derive(Debug)]
 pub struct Geometry {
-	rect:   Rect<i32, u32>,
+	rect:   SurfaceRect,
 	images: images::Geometry,
 }
 
 impl Geometry {
-	pub fn new(rect: Rect<i32, u32>) -> Self {
+	pub fn new(rect: SurfaceRect) -> Self {
 		Self {
 			rect,
 			images: images::Geometry {

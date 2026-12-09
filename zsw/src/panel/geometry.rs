@@ -3,13 +3,16 @@
 // TODO: Move these out of here elsewhere. Some are generic, but some are shader specific
 
 use {
-	euclid::default::{Transform2D, Vector2D},
+	euclid::{Transform2D, Vector2D},
 	num_rational::Rational32,
-	zsw_util::Rect,
+	zsw_util::{
+		SurfaceRect,
+		unit::{NdcTransform2D, NdcVector2D, SurfaceSize},
+	},
 };
 
 /// Returns this geometry's rectangle relative to another geometry
-pub fn relative_to(mut geometry: Rect<i32, u32>, other: Rect<i32, u32>) -> Rect<i32, u32> {
+pub fn relative_to(mut geometry: SurfaceRect, other: SurfaceRect) -> SurfaceRect {
 	geometry.pos -= Vector2D::new(other.pos.x, other.pos.y);
 	geometry
 }
@@ -18,7 +21,7 @@ pub fn relative_to(mut geometry: Rect<i32, u32>, other: Rect<i32, u32>) -> Rect<
 // Note: This matrix simply goes from a geometry in physical units
 //       onto shader coordinates.
 #[must_use]
-pub fn pos_matrix(geometry: Rect<i32, u32>, surface_geometry: Rect<i32, u32>) -> Transform2D<f32> {
+pub fn pos_matrix(geometry: SurfaceRect, surface_geometry: SurfaceRect) -> NdcTransform2D {
 	let geometry = self::relative_to(geometry, surface_geometry);
 
 	let x_scale = geometry.size.x as f32 / surface_geometry.size.x as f32;
@@ -38,7 +41,7 @@ pub fn pos_matrix(geometry: Rect<i32, u32>, surface_geometry: Rect<i32, u32>) ->
 ///
 /// This ratio is multiplied by the base uvs to fix the stretching
 /// that comes from having a square coordinate system [0.0 .. 1.0] x [0.0 .. 1.0]
-pub fn image_ratio(geometry: Rect<i32, u32>, image_size: Vector2D<u32>) -> Vector2D<f32> {
+pub fn image_ratio(geometry: SurfaceRect, image_size: SurfaceSize) -> NdcVector2D {
 	let image_size = image_size.cast();
 	let panel_size = geometry.size.cast();
 

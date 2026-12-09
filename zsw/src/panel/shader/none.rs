@@ -2,9 +2,8 @@
 
 use {
 	crate::panel::{geometry, renderer::uniform},
-	euclid::default::Point2D,
 	std::sync::OnceLock,
-	zsw_util::Rect,
+	zsw_util::{SurfaceRect, unit::SurfacePoint},
 	zsw_wgpu::Wgpu,
 };
 
@@ -43,12 +42,12 @@ impl Shader {
 	}
 
 	/// Returns if any geometries in this panel intersects `rect`
-	pub fn any_intersects(&self, rect: Rect<i32, u32>) -> bool {
+	pub fn any_intersects(&self, rect: SurfaceRect) -> bool {
 		self.geometries.iter().any(|geometry| geometry.rect.intersects(rect))
 	}
 
 	/// Returns if any geometries in this panel contain `pos`
-	pub fn any_contain(&self, pos: Point2D<i32>) -> bool {
+	pub fn any_contain(&self, pos: SurfacePoint) -> bool {
 		self.geometries.iter().any(|geometry| geometry.rect.contains(pos))
 	}
 
@@ -57,7 +56,7 @@ impl Shader {
 		&self,
 		shared: &Shared,
 		wgpu: &Wgpu,
-		surface_geometry: Rect<i32, u32>,
+		surface_geometry: SurfaceRect,
 		render_pass: &mut wgpu::RenderPass<'_>,
 	) {
 		for geometry in &self.geometries {
@@ -83,12 +82,12 @@ impl Shader {
 /// Panel none geometry
 #[derive(Debug)]
 pub struct Geometry {
-	rect:     Rect<i32, u32>,
+	rect:     SurfaceRect,
 	uniforms: OnceLock<GeometryUniforms>,
 }
 
 impl Geometry {
-	pub fn new(rect: Rect<i32, u32>) -> Self {
+	pub fn new(rect: SurfaceRect) -> Self {
 		Self {
 			rect,
 			uniforms: OnceLock::new(),

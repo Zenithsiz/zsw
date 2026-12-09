@@ -3904,6 +3904,7 @@ dependencies = [
  "tracing",
  "wgpu",
  "xkeysym",
+ "zsw-util",
  "zsw-wayland",
  "zsw-wgpu",
 ]

@@ -11,14 +11,19 @@ use {
 	app_error::Context,
 	chrono::TimeDelta,
 	core::{clone::Share, time::Duration},
-	euclid::default::{Point2D, Vector2D},
+	euclid::Vector2D,
 	image::imageops,
 	std::{
 		collections::VecDeque,
 		path::Path,
 		sync::{Arc, OnceLock},
 	},
-	zsw_util::{AppError, Loadable, Rect},
+	zsw_util::{
+		AppError,
+		Loadable,
+		SurfaceRect,
+		unit::{NdcVector2D, SurfacePoint},
+	},
 	zsw_wgpu::Wgpu,
 };
 
@@ -91,12 +96,12 @@ impl Shader {
 	}
 
 	/// Returns if any geometries in this panel intersects `rect`
-	pub fn any_intersects(&self, rect: Rect<i32, u32>) -> bool {
+	pub fn any_intersects(&self, rect: SurfaceRect) -> bool {
 		self.geometries.iter().any(|geometry| geometry.rect.intersects(rect))
 	}
 
 	/// Returns if any geometries in this panel contain `pos`
-	pub fn any_contain(&self, pos: Point2D<i32>) -> bool {
+	pub fn any_contain(&self, pos: SurfacePoint) -> bool {
 		self.geometries.iter().any(|geometry| geometry.rect.contains(pos))
 	}
 
@@ -242,7 +247,7 @@ impl Shader {
 		&mut self,
 		shared: &Shared,
 		wgpu: &Arc<Wgpu>,
-		surface_geometry: Rect<i32, u32>,
+		surface_geometry: SurfaceRect,
 		render_pass: &mut wgpu::RenderPass<'_>,
 	) {
 		let img_offset = self.progress.div_duration_floor(self.duration) as usize;
@@ -301,7 +306,7 @@ impl Shader {
 				};
 
 				// TODO: This should be baked into the position matrix instead.
-				let mut offset: Vector2D<f32> = match geometry.dir {
+				let mut offset: NdcVector2D = match geometry.dir {
 					Dir::LeftRight => euclid::vec2(offset_abs, 0.0),
 					Dir::RightLeft => euclid::vec2(2.0 * (1.0 - ratio) - offset_abs, 0.0),
 					Dir::DownUp => euclid::vec2(0.0, offset_abs),
@@ -341,7 +346,7 @@ impl Shader {
 	}
 
 	#[expect(unused_results, reason = "egui")]
-	pub fn draw_editor(&mut self, ui: &mut egui::Ui, surface_geometry: Rect<i32, u32>) {
+	pub fn draw_editor(&mut self, ui: &mut egui::Ui, surface_geometry: SurfaceRect) {
 		ui.checkbox(&mut self.paused, "Paused");
 		ui.collapsing("Geometries", |ui| {
 			for (geometry_idx, geometry) in self.geometries.iter().enumerate() {
@@ -388,13 +393,13 @@ impl Shader {
 /// Geometry shared
 #[derive(Debug)]
 pub struct Geometry {
-	rect:     Rect<i32, u32>,
+	rect:     SurfaceRect,
 	dir:      Dir,
 	uniforms: Vec<GeometryUniforms>,
 }
 
 impl Geometry {
-	pub fn new(rect: Rect<i32, u32>, dir: Dir) -> Self {
+	pub fn new(rect: SurfaceRect, dir: Dir) -> Self {
 		Self {
 			rect,
 			dir,

@@ -11,32 +11,28 @@ use {
 	app_error::Context,
 	chrono::TimeDelta,
 	core::time::Duration,
-	euclid::default::{Point2D, Vector2D},
+	euclid::Point2D,
 	std::sync::Arc,
 	zsw_egui::Egui,
-	zsw_util::{AppError, Rect},
+	zsw_util::{AppError, SurfaceRect, unit::SurfaceSize},
 	zsw_wayland::{WaylandData, data::SurfaceId},
 	zsw_wgpu::{FrameRender, RenderedFrame, Wgpu, WgpuRenderer},
 };
 
 #[derive(Debug)]
 pub struct SurfaceRenderer {
-	surface_geometry: Rect<i32, u32>,
+	surface_geometry: SurfaceRect,
 
 	wgpu_renderer:   WgpuRenderer,
 	panels_renderer: panel::Renderer,
 	egui:            Egui,
 
-	queued_resize: Option<Vector2D<u32>>,
+	queued_resize: Option<SurfaceSize>,
 }
 
 impl SurfaceRenderer {
 	/// Creates the surface renderer
-	pub fn new(
-		wgpu: &Wgpu,
-		target: zsw_wgpu::SurfaceTarget,
-		surface_geometry: Rect<i32, u32>,
-	) -> Result<Self, AppError> {
+	pub fn new(wgpu: &Wgpu, target: zsw_wgpu::SurfaceTarget, surface_geometry: SurfaceRect) -> Result<Self, AppError> {
 		let wgpu_renderer =
 			WgpuRenderer::new(wgpu, target, surface_geometry.size).context("Unable to create wgpu renderer")?;
 
@@ -57,7 +53,7 @@ impl SurfaceRenderer {
 	/// Queues a resize to this renderer
 	///
 	/// This will stay queued for the next render
-	pub fn queue_resize(&mut self, size: Vector2D<u32>) {
+	pub fn queue_resize(&mut self, size: SurfaceSize) {
 		self.queued_resize = Some(size);
 	}
 
@@ -135,7 +131,7 @@ impl SurfaceRenderer {
 		wgpu: &Arc<Wgpu>,
 		surface_id: &SurfaceId,
 		wayland_data: &mut WaylandData<Zsw>,
-		surface_geometry: Rect<i32, u32>,
+		surface_geometry: SurfaceRect,
 		playlists: &Playlists,
 		profiles: &Profiles,
 		panels: &mut Panels,

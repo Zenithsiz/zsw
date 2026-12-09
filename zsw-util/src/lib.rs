@@ -7,15 +7,21 @@
 	stmt_expr_attributes,
 	current_thread_id,
 	oneshot_channel,
-	extend_one
+	extend_one,
+	macro_metavar_expr_concat
 )]
 
 pub mod loadable;
-mod rect;
+pub mod rect;
+pub mod unit;
 mod walk_dir;
 
 pub use {
-	self::{loadable::Loadable, rect::Rect, walk_dir::WalkDir},
+	self::{
+		loadable::Loadable,
+		rect::{Rect, SurfaceRect},
+		walk_dir::WalkDir,
+	},
 	zsw_util_macros::*,
 };
 

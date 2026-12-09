@@ -39,7 +39,6 @@ use {
 	clap::Parser,
 	core::{cell::LazyCell, ptr::NonNull, time::Duration},
 	directories::ProjectDirs,
-	euclid::default::Vector2D,
 	pollster::FutureExt,
 	smithay_client_toolkit::shell::{WaylandSurface, wlr_layer::LayerSurface},
 	std::{
@@ -53,7 +52,7 @@ use {
 	wayland_client::{Connection, Proxy, protocol::wl_surface::WlSurface},
 	wgpu::rwh::{RawDisplayHandle, RawWindowHandle, WaylandDisplayHandle, WaylandWindowHandle},
 	zsw_egui::EguiWaylandState,
-	zsw_util::{AppError, Rect},
+	zsw_util::{AppError, Rect, unit::SurfaceSize},
 	zsw_wayland::{WaylandApp, WaylandData, WaylandEventLoop, WaylandState, data::SurfaceId},
 	zsw_wgpu::Wgpu,
 	zutil_logger::Logger,
@@ -250,7 +249,7 @@ impl WaylandApp for Zsw {
 		data: &mut WaylandData<Self>,
 		conn: &Connection,
 		layer: &LayerSurface,
-		surface_size: Vector2D<u32>,
+		surface_size: SurfaceSize,
 	) {
 		let surface_id = SurfaceId(layer.wl_surface().id());
 		let Some(layer_data) = data.layers.iter().find(|layer| layer.surface_id == surface_id) else {

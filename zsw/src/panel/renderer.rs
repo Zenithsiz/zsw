@@ -9,14 +9,13 @@ use {
 	super::{Panel, PanelKind, Panels, shader},
 	app_error::Context,
 	core::time::Duration,
-	euclid::default::Vector2D,
 	std::{
 		borrow::Cow,
 		collections::{HashMap, hash_map},
 		sync::Arc,
 	},
 	wgpu::util::DeviceExt,
-	zsw_util::{AppError, Rect},
+	zsw_util::{AppError, SurfaceRect, unit::SurfaceSize},
 	zsw_wgpu::{FrameRender, Wgpu, WgpuRenderer},
 };
 
@@ -79,7 +78,7 @@ impl Renderer {
 	}
 
 	/// Resizes the buffer
-	pub fn resize(&mut self, wgpu: &Wgpu, wgpu_renderer: &WgpuRenderer, size: Vector2D<u32>) {
+	pub fn resize(&mut self, wgpu: &Wgpu, wgpu_renderer: &WgpuRenderer, size: SurfaceSize) {
 		tracing::debug!("Resizing msaa framebuffer to {}x{}", size.x, size.y);
 		self.msaa_framebuffer = self::create_msaa_framebuffer(wgpu, wgpu_renderer, size, self.msaa_samples);
 	}
@@ -89,7 +88,7 @@ impl Renderer {
 		&mut self,
 		wgpu: &Arc<Wgpu>,
 		wgpu_renderer: &WgpuRenderer,
-		surface_geometry: Rect<i32, u32>,
+		surface_geometry: SurfaceRect,
 		frame: &mut FrameRender,
 		panels: &mut Panels,
 		delta: Duration,
@@ -152,7 +151,7 @@ impl Renderer {
 		&mut self,
 		wgpu: &Arc<Wgpu>,
 		wgpu_renderer: &WgpuRenderer,
-		surface_geometry: Rect<i32, u32>,
+		surface_geometry: SurfaceRect,
 		render_pass: &mut wgpu::RenderPass<'_>,
 		panel: &mut Panel,
 		delta: Duration,
@@ -211,7 +210,7 @@ impl Renderer {
 	pub fn render_panel_geometries(
 		&self,
 		wgpu: &Arc<Wgpu>,
-		surface_geometry: Rect<i32, u32>,
+		surface_geometry: SurfaceRect,
 		render_pass: &mut wgpu::RenderPass<'_>,
 		panel: &mut Panel,
 	) {
@@ -379,7 +378,7 @@ fn create_render_pipeline(
 fn create_msaa_framebuffer(
 	wgpu: &Wgpu,
 	wgpu_renderer: &WgpuRenderer,
-	size: Vector2D<u32>,
+	size: SurfaceSize,
 	msaa_samples: u32,
 ) -> wgpu::TextureView {
 	let msaa_texture_extent = wgpu::Extent3d {

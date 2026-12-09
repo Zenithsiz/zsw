@@ -3,19 +3,19 @@
 use {
 	crate::panel::{Panel, Panels},
 	std::{ptr, sync::Arc},
-	zsw_util::Rect,
+	zsw_util::SurfaceRect,
 	zsw_wgpu::Wgpu,
 };
 
 /// Draws the panels tab
-pub fn draw_panels_tab(ui: &mut egui::Ui, wgpu: &Arc<Wgpu>, panels: &mut Panels, surface_geometry: Rect<i32, u32>) {
+pub fn draw_panels_tab(ui: &mut egui::Ui, wgpu: &Arc<Wgpu>, panels: &mut Panels, surface_geometry: SurfaceRect) {
 	self::draw_panels_editor(ui, wgpu, panels, surface_geometry);
 	ui.separator();
 }
 
 /// Draws the panels editor
 // TODO: Not edit the values as-is, as that breaks some invariants of panels (such as duration versus image states)
-fn draw_panels_editor(ui: &mut egui::Ui, wgpu: &Arc<Wgpu>, panels: &mut Panels, surface_geometry: Rect<i32, u32>) {
+fn draw_panels_editor(ui: &mut egui::Ui, wgpu: &Arc<Wgpu>, panels: &mut Panels, surface_geometry: SurfaceRect) {
 	let panels = panels.get_mut();
 	if panels.is_empty() {
 		ui.label("None loaded");

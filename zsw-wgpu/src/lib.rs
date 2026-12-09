@@ -5,10 +5,9 @@
 
 use {
 	app_error::{Context, bail},
-	euclid::default::Vector2D,
 	image::DynamicImage,
 	wgpu::util::{self as wgpu_util, DeviceExt},
-	zsw_util::AppError,
+	zsw_util::{AppError, unit::SurfaceSize},
 };
 
 /// Global wgpu data.
@@ -129,7 +128,7 @@ pub struct WgpuRenderer {
 
 impl WgpuRenderer {
 	/// Creates the wgpu renderer
-	pub fn new(wgpu: &Wgpu, target: SurfaceTarget, surface_size: Vector2D<u32>) -> Result<Self, AppError> {
+	pub fn new(wgpu: &Wgpu, target: SurfaceTarget, surface_size: SurfaceSize) -> Result<Self, AppError> {
 		let surface = self::create_surface(&wgpu.instance, target)?;
 
 		// Configure the surface and get the preferred texture format and surface size
@@ -144,7 +143,7 @@ impl WgpuRenderer {
 
 	/// Returns the surface size
 	#[must_use]
-	pub fn surface_size(&self) -> Vector2D<u32> {
+	pub fn surface_size(&self) -> SurfaceSize {
 		euclid::vec2(self.surface_config.width, self.surface_config.height)
 	}
 
@@ -230,7 +229,7 @@ impl WgpuRenderer {
 	}
 
 	/// Performs a resize
-	pub fn resize(&mut self, wgpu: &Wgpu, size: Vector2D<u32>) -> Result<(), AppError> {
+	pub fn resize(&mut self, wgpu: &Wgpu, size: SurfaceSize) -> Result<(), AppError> {
 		tracing::info!("Resizing wgpu surface to {}x{}", size.x, size.y);
 
 		// TODO: Don't ignore resizes to the same size?
@@ -277,7 +276,7 @@ fn configure_surface(
 	adapter: &wgpu::Adapter,
 	device: &wgpu::Device,
 	surface: &wgpu::Surface<'static>,
-	size: Vector2D<u32>,
+	size: SurfaceSize,
 ) -> Result<wgpu::SurfaceConfiguration, AppError> {
 	let capabilities = surface.get_capabilities(adapter);
 	tracing::debug!(?capabilities, "Found surface capabilities");

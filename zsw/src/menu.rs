@@ -12,7 +12,7 @@ use {
 	egui::Widget,
 	std::{path::Path, sync::Arc},
 	strum::IntoEnumIterator,
-	zsw_util::{AppError, Rect},
+	zsw_util::{AppError, SurfaceRect},
 	zsw_wayland::{WaylandData, data::SurfaceId},
 	zsw_wgpu::Wgpu,
 };
@@ -47,7 +47,7 @@ impl Menu {
 		playlists: &Playlists,
 		profiles: &Profiles,
 		panels: &mut Panels,
-		surface_geometry: Rect<i32, u32>,
+		surface_geometry: SurfaceRect,
 	) {
 		let mut egui_window = egui::Window::new("Menu");
 
@@ -161,7 +161,7 @@ pub fn draw_openable_path(ui: &mut egui::Ui, path: &Path) {
 }
 
 /// Draws a geometry rectangle
-pub fn draw_rect(ui: &mut egui::Ui, geometry: Rect<i32, u32>) {
+pub fn draw_rect(ui: &mut egui::Ui, geometry: SurfaceRect) {
 	ui.label(format!(
 		"{}x{}+{}+{}",
 		geometry.size.x, geometry.size.y, geometry.pos.x, geometry.pos.y

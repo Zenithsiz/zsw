@@ -7,7 +7,7 @@ pub mod shader;
 
 pub use self::{panels::Panels, renderer::Renderer};
 
-use {euclid::default::Point2D, zsw_util::Rect};
+use zsw_util::{SurfaceRect, unit::SurfacePoint};
 
 /// Panel
 #[derive(Debug)]
@@ -32,7 +32,7 @@ impl Panel {
 	}
 
 	/// Returns if any geometries in this panel intersects `rect`
-	pub fn any_intersects(&self, rect: Rect<i32, u32>) -> bool {
+	pub fn any_intersects(&self, rect: SurfaceRect) -> bool {
 		match self {
 			Self::None(shader) => shader.any_intersects(rect),
 			Self::Fade(shader) => shader.any_intersects(rect),
@@ -41,7 +41,7 @@ impl Panel {
 	}
 
 	/// Returns if any geometries in this panel contain `pos`
-	pub fn any_contain(&self, pos: Point2D<i32>) -> bool {
+	pub fn any_contain(&self, pos: SurfacePoint) -> bool {
 		match self {
 			Self::None(shader) => shader.any_contain(pos),
 			Self::Fade(shader) => shader.any_contain(pos),

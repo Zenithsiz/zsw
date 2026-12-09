@@ -12,7 +12,6 @@ use {
 	self::data::{OutputId, SurfaceId},
 	app_error::Context,
 	core::iter,
-	euclid::default::Vector2D,
 	smithay_client_toolkit::{
 		compositor::CompositorHandler,
 		output::{OutputHandler, OutputState},
@@ -42,7 +41,7 @@ use {
 			wl_surface::WlSurface,
 		},
 	},
-	zsw_util::AppError,
+	zsw_util::{AppError, unit::SurfaceSize},
 };
 
 /// Wayland state
@@ -395,7 +394,7 @@ pub trait WaylandApp: Sized + 'static {
 		data: &mut WaylandData<Self>,
 		conn: &Connection,
 		layer: &LayerSurface,
-		surface_size: Vector2D<u32>,
+		surface_size: SurfaceSize,
 	);
 
 	/// Called on keyboard presses

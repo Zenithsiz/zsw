@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 
 # Workspace
+zsw-util    = { workspace = true }
 zsw-wayland = { workspace = true }
 zsw-wgpu    = { workspace = true }
 

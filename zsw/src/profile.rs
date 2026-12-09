@@ -6,7 +6,7 @@ use {
 	crate::playlist::PlaylistName,
 	core::{str::FromStr, time::Duration},
 	std::{borrow::Borrow, collections::BTreeMap, fmt, sync::Arc},
-	zsw_util::Rect,
+	zsw_util::SurfaceRect,
 };
 
 /// Profiles
@@ -46,7 +46,7 @@ pub struct ProfilePanelNoneShader {
 #[derive(PartialEq, Eq, Clone, Copy, Debug)]
 pub struct ProfilePanelNoneGeometry {
 	/// Inner geometry
-	pub geometry: Rect<i32, u32>,
+	pub geometry: SurfaceRect,
 }
 
 /// Profile panel fade shader
@@ -63,7 +63,7 @@ pub struct ProfilePanelFadeShader {
 #[derive(PartialEq, Eq, Clone, Copy, Debug)]
 pub struct ProfilePanelFadeGeometry {
 	/// Inner geometry
-	pub geometry: Rect<i32, u32>,
+	pub geometry: SurfaceRect,
 }
 
 /// Profile panel fade shader kind
@@ -85,7 +85,7 @@ pub struct ProfilePanelSlideShader {
 /// Profile panel shader slide geometry
 #[derive(PartialEq, Eq, Clone, Copy, Debug)]
 pub struct ProfilePanelSlideGeometry {
-	pub geometry: Rect<i32, u32>,
+	pub geometry: SurfaceRect,
 	pub dir:      ProfilePanelSlideDir,
 }
 

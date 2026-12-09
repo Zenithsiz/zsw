@@ -1,6 +1,6 @@
 //! Serialized profile
 
-use {core::time::Duration, zsw_util::Rect};
+use {core::time::Duration, zsw_util::SurfaceRect};
 
 /// Profile
 #[derive(Debug)]
@@ -50,10 +50,10 @@ pub struct ProfilePanelNoneShader {
 pub enum ProfilePanelNoneGeometry {
 	Full {
 		#[serde_as(as = "serde_with::DisplayFromStr")]
-		geometry: Rect<i32, u32>,
+		geometry: SurfaceRect,
 	},
 
-	Short(Rect<i32, u32>),
+	Short(SurfaceRect),
 }
 
 /// Panel fade shader
@@ -81,10 +81,10 @@ pub struct ProfilePanelFadeShader {
 pub enum ProfilePanelFadeGeometry {
 	Full {
 		#[serde_as(as = "serde_with::DisplayFromStr")]
-		geometry: Rect<i32, u32>,
+		geometry: SurfaceRect,
 	},
 
-	Short(Rect<i32, u32>),
+	Short(SurfaceRect),
 }
 
 /// Panel fade shader kind
@@ -123,11 +123,11 @@ pub struct ProfilePanelSlideShader {
 pub enum ProfilePanelSlideGeometry {
 	Full {
 		#[serde_as(as = "serde_with::DisplayFromStr")]
-		geometry: Rect<i32, u32>,
+		geometry: SurfaceRect,
 		dir:      ProfilePanelSlideDir,
 	},
 
-	Short(Rect<i32, u32>),
+	Short(SurfaceRect),
 }
 
 /// Panel shader slide kind

@@ -2,13 +2,13 @@
 
 use {
 	core::mem,
-	euclid::default::Vector2D,
 	smithay_client_toolkit::seat::{
 		keyboard::{Modifiers, RawModifiers},
 		pointer::{self, CursorIcon, PointerEvent, PointerEventKind, PointerThemeError},
 	},
 	std::time::Instant,
 	xkeysym::Keysym,
+	zsw_util::unit::SurfaceSize,
 	zsw_wayland::{WaylandData, WaylandEventLoop},
 	zsw_wgpu::Wgpu,
 };
@@ -136,7 +136,7 @@ impl EguiWaylandState {
 	}
 
 	/// Updates the surface size
-	pub fn update_surface_size(&mut self, surface_size: Vector2D<u32>) {
+	pub fn update_surface_size(&mut self, surface_size: SurfaceSize) {
 		self.screen_rect = Some(egui::Rect {
 			min: egui::pos2(0.0, 0.0),
 			max: egui::pos2(surface_size.x as f32, surface_size.y as f32),
