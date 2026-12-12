@@ -3,9 +3,12 @@
 use {
 	core::mem,
 	euclid::default::Vector2D,
-	smithay_client_toolkit::seat::{
-		keyboard::{Modifiers, RawModifiers},
-		pointer::{self, CursorIcon, PointerEvent, PointerEventKind, PointerThemeError},
+	smithay_client_toolkit::{
+		reexports::client::protocol::wl_pointer,
+		seat::{
+			keyboard::{Modifiers, RawModifiers},
+			pointer::{self, CursorIcon, PointerEvent, PointerEventKind, PointerThemeError},
+		},
 	},
 	std::time::Instant,
 	xkeysym::Keysym,
@@ -52,12 +55,14 @@ impl EguiWaylandState {
 	pub fn take_input(&mut self) -> egui::RawInput {
 		let viewport_id = egui::ViewportId::default();
 		let mut viewports = egui::ViewportIdMap::default();
+		// TODO: We have the data for a few of these, should we fill them?
 		_ = viewports.insert(viewport_id, egui::ViewportInfo {
 			parent:                  None,
 			title:                   None,
 			events:                  Vec::new(),
 			native_pixels_per_point: None,
 			monitor_size:            None,
+			monitor_refresh_rate:    None,
 			inner_rect:              None,
 			outer_rect:              None,
 			minimized:               None,
@@ -110,6 +115,7 @@ impl EguiWaylandState {
 			accesskit_update: _,
 			num_completed_passes: _,
 			request_discard_reasons: _,
+			embedded_views: _,
 		} = output;
 
 		for command in commands {
@@ -241,12 +247,22 @@ impl EguiWaylandState {
 				modifiers: self.current_modifiers,
 			},
 			PointerEventKind::Axis {
-				horizontal, vertical, ..
+				horizontal,
+				vertical,
+				source,
+				..
 			} => egui::Event::MouseWheel {
 				unit:      egui::MouseWheelUnit::Line,
 				// TODO: Should we be inverting the y value here? Egui seems to expect it
 				delta:     egui::vec2(horizontal.value120 as f32, -vertical.value120 as f32) / 120.0,
 				phase:     egui::TouchPhase::Move,
+				source:    match source {
+					Some(wl_pointer::AxisSource::Wheel) => egui::MouseWheelSource::Wheel,
+					Some(wl_pointer::AxisSource::Finger) => egui::MouseWheelSource::Trackpad,
+					// TODO: Are any of these `egui::MouseWheelSource::Momentum`?
+					Some(wl_pointer::AxisSource::Continuous | wl_pointer::AxisSource::WheelTilt | _) | None =>
+						egui::MouseWheelSource::Unknown,
+				},
 				modifiers: self.current_modifiers,
 			},
 		};
