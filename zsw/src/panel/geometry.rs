@@ -8,30 +8,22 @@ use {
 	zsw_util::Rect,
 };
 
-/// Returns this geometry's rectangle relative to another geometry
-pub fn relative_to(mut geometry: Rect<i32, u32>, other: Rect<i32, u32>) -> Rect<i32, u32> {
-	geometry.pos -= Vector2D::new(other.pos.x, other.pos.y);
-	geometry
+/// Creates a transformation that goes from a unit square (`[0..1] x [0..1]`)
+/// to NDC coordinates (`[-1..1] x [-1..1]`)
+pub fn unit_to_ndc() -> Transform2D<f32> {
+	Transform2D::identity()
+		.then_scale(2.0, -2.0)
+		.then_translate(euclid::vec2(-1.0, 1.0))
 }
 
-/// Calculates this panel's position matrix
-// Note: This matrix simply goes from a geometry in physical units
-//       onto shader coordinates.
+/// Zooms a transformation from `geometry` into `surface_geometry`
 #[must_use]
-pub fn pos_matrix(geometry: Rect<i32, u32>, surface_geometry: Rect<i32, u32>) -> Transform2D<f32> {
-	let geometry = self::relative_to(geometry, surface_geometry);
+pub fn zoom_from_to(geometry: Rect<i32, u32>, surface_geometry: Rect<i32, u32>) -> Transform2D<f32> {
+	let geometry = geometry.unit_relative_to(&surface_geometry);
 
-	let x_scale = geometry.size.x as f32 / surface_geometry.size.x as f32;
-	let y_scale = geometry.size.y as f32 / surface_geometry.size.y as f32;
-
-	let x_offset = geometry.pos.x as f32 / surface_geometry.size.x as f32;
-	let y_offset = geometry.pos.y as f32 / surface_geometry.size.y as f32;
-
-	let translation = Transform2D::translation(
-		-1.0 + x_scale + 2.0 * x_offset, //
-		1.0 - y_scale - 2.0 * y_offset,
-	);
-	translation.pre_scale(x_scale, y_scale)
+	Transform2D::identity()
+		.then_scale(geometry.size.x, geometry.size.y)
+		.then_translate(geometry.pos.to_vector().cast_unit())
 }
 
 /// Calculates an image's ratio for this panel geometry

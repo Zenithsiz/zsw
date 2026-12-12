@@ -15,23 +15,25 @@ pub struct PanelVertex {
 }
 
 impl PanelVertex {
+	/// The indices to render [`QUAD`](Self::QUAD)s with
+	pub const INDICES: [u32; 6] = [0, 1, 3, 0, 3, 2];
 	/// The quad used to render panels with.
 	pub const QUAD: [Self; 4] = [
 		Self {
-			pos: [-1.0, 1.0],
-			uvs: [0.0, 0.0],
-		},
-		Self {
-			pos: [1.0, 1.0],
-			uvs: [1.0, 0.0],
-		},
-		Self {
-			pos: [-1.0, -1.0],
+			pos: [0.0, 1.0],
 			uvs: [0.0, 1.0],
 		},
 		Self {
-			pos: [1.0, -1.0],
+			pos: [1.0, 1.0],
 			uvs: [1.0, 1.0],
+		},
+		Self {
+			pos: [0.0, 0.0],
+			uvs: [0.0, 0.0],
+		},
+		Self {
+			pos: [1.0, 0.0],
+			uvs: [1.0, 0.0],
 		},
 	];
 

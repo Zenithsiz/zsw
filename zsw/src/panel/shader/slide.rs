@@ -266,7 +266,7 @@ impl Shader {
 					};
 
 					let offset_abs = self.progress.as_secs_f32() / self.duration.as_secs_f32() - img_offset as f32;
-					offset_abs * ratio * 2.0
+					offset_abs * ratio
 				},
 				None => 0.0,
 			};
@@ -278,7 +278,7 @@ impl Shader {
 				let image_ratio = geometry::image_ratio(geometry.rect, image_size);
 
 				let offset_abs = cur_global_offset - local_offset;
-				if offset_abs > 2.0 {
+				if offset_abs > 1.0 {
 					missing_images = false;
 					break;
 				}
@@ -303,9 +303,9 @@ impl Shader {
 				// TODO: This should be baked into the position matrix instead.
 				let mut offset: Vector2D<f32> = match geometry.dir {
 					Dir::LeftRight => euclid::vec2(offset_abs, 0.0),
-					Dir::RightLeft => euclid::vec2(2.0 * (1.0 - ratio) - offset_abs, 0.0),
+					Dir::RightLeft => euclid::vec2((1.0 - ratio) - offset_abs, 0.0),
 					Dir::DownUp => euclid::vec2(0.0, offset_abs),
-					Dir::UpDown => euclid::vec2(0.0, 2.0 * (1.0 - ratio) - offset_abs),
+					Dir::UpDown => euclid::vec2(0.0, (1.0 - ratio) - offset_abs),
 				};
 				// Note: We nudge 0 values since that's how the shader checks which direction we're
 				//       going in.
@@ -319,14 +319,15 @@ impl Shader {
 					offset.y = 0.001;
 				}
 
-				let pos_matrix = geometry::pos_matrix(geometry.rect, surface_geometry);
+				let pos_matrix = geometry::zoom_from_to(geometry.rect, surface_geometry);
+				let pos_matrix = pos_matrix.then(&geometry::unit_to_ndc());
 				wgpu.write_buffer(&geometry_uniforms.buffer, &uniform::Slide {
 					pos_matrix:  uniform::Matrix3x2(pos_matrix),
 					image_ratio: uniform::Vec2(image_ratio),
 					offset:      uniform::Vec2(offset),
 				});
 
-				cur_global_offset += ratio * 2.0;
+				cur_global_offset += ratio;
 
 				let sampler = self.image_sampler.get_or_init(|| self::create_image_sampler(wgpu));
 				render_pass.set_bind_group(1, image.bind_group(wgpu, sampler, shared), &[]);

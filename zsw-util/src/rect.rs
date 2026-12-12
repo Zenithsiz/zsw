@@ -101,6 +101,21 @@ impl Rect<i32, u32> {
 		self.size.y
 	}
 
+	/// Gets the relative rectangle from this rect to `other`.
+	#[must_use]
+	pub fn unit_relative_to(&self, other: &Self) -> Rect<f32> {
+		Rect {
+			pos:  euclid::point2(
+				(self.pos.x - other.pos.x) as f32 / other.size.x as f32,
+				(self.pos.y - other.pos.y) as f32 / other.size.y as f32,
+			),
+			size: euclid::vec2(
+				self.size.x as f32 / other.size.x as f32,
+				self.size.y as f32 / other.size.y as f32,
+			),
+		}
+	}
+
 	/// Returns if a point is contained in this rectangle
 	///
 	/// # Panics

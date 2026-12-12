@@ -25,31 +25,29 @@ fn vs_main(@location(0) in_pos: vec2<f32>, @location(1) in_uvs: vec2<f32>) -> Ve
 
     // TODO: These transformations should be done in the `pos_matrix` instead,
     //       once we can abstract it better.
-    pos += vec2(1.0, 1.0);
     if uniforms.offset.x != 0.0 {
         pos *= vec2(uniforms.image_ratio.y / uniforms.image_ratio.x, 1.0);
     }
     if uniforms.offset.y != 0.0 {
         pos *= vec2(1.0, uniforms.image_ratio.x / uniforms.image_ratio.y);
     }
-    pos -= vec2(1.0, 1.0);
 
     pos += uniforms.offset;
 
-    if pos.x < -1.0 {
-        uvs.x -= (pos.x + 1.0) / 2.0 * uniforms.image_ratio.x / uniforms.image_ratio.y;
-        pos.x = -1.0;
+    if pos.x < 0.0 {
+        uvs.x -= pos.x * uniforms.image_ratio.x / uniforms.image_ratio.y;
+        pos.x = 0.0;
     }
     if pos.x > 1.0 {
-        uvs.x += (1.0 - pos.x) / 2.0 * uniforms.image_ratio.x / uniforms.image_ratio.y;
+        uvs.x += (1.0 - pos.x) * uniforms.image_ratio.x / uniforms.image_ratio.y;
         pos.x = 1.0;
     }
-    if pos.y < -1.0 {
-        uvs.y -= (pos.y + 1.0) / 2.0 * uniforms.image_ratio.y / uniforms.image_ratio.x;
-        pos.y = -1.0;
+    if pos.y < 0.0 {
+        uvs.y -= pos.y * uniforms.image_ratio.y / uniforms.image_ratio.x;
+        pos.y = 0.0;
     }
     if pos.y > 1.0 {
-        uvs.y += (1.0 - pos.y) / 2.0 * uniforms.image_ratio.y / uniforms.image_ratio.x;
+        uvs.y += (1.0 - pos.y) * uniforms.image_ratio.y / uniforms.image_ratio.x;
         pos.y = 1.0;
     }
 

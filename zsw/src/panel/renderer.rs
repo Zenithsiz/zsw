@@ -236,10 +236,9 @@ fn create_vertices(wgpu: &Wgpu) -> wgpu::Buffer {
 
 /// Creates the indices
 fn create_indices(wgpu: &Wgpu) -> wgpu::Buffer {
-	const INDICES: [u32; 6] = [0, 1, 3, 0, 3, 2];
 	let descriptor = wgpu::util::BufferInitDescriptor {
 		label:    Some("zsw-panel-index-buffer"),
-		contents: bytemuck::cast_slice(&INDICES),
+		contents: bytemuck::cast_slice(&PanelVertex::INDICES),
 		usage:    wgpu::BufferUsages::INDEX,
 	};
 

@@ -65,7 +65,8 @@ impl Shader {
 				.uniforms
 				.get_or_init(|| self::create_geometry_uniforms(wgpu, shared));
 
-			let pos_matrix = geometry::pos_matrix(geometry.rect, surface_geometry);
+			let pos_matrix = geometry::zoom_from_to(geometry.rect, surface_geometry);
+			let pos_matrix = pos_matrix.then(&geometry::unit_to_ndc());
 			wgpu.write_buffer(&geometry_uniforms.buffer, &uniform::None {
 				pos_matrix:       uniform::Matrix3x2(pos_matrix),
 				_padding:         [0; _],

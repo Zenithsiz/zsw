@@ -305,10 +305,10 @@ impl Shader {
 			};
 
 			let geometry_uniforms = geometry.images.uniforms(wgpu, &shared.images);
-			let pos_matrix = geometry::pos_matrix(geometry.rect, surface_geometry);
-			let pos_matrix = uniform::Matrix3x2(pos_matrix);
+			let pos_matrix = geometry::zoom_from_to(geometry.rect, surface_geometry);
+			let pos_matrix = pos_matrix.then(&geometry::unit_to_ndc());
 			wgpu.write_buffer(&geometry_uniforms.buffer, &uniform::fade::Fade {
-				pos_matrix,
+				pos_matrix: uniform::Matrix3x2(pos_matrix),
 				_padding: [0; _],
 				images,
 			});
