@@ -40,7 +40,6 @@ pub struct None {
 #[derive(Zeroable, Pod)]
 #[repr(C)]
 pub struct Slide {
-	pub pos_matrix:  Matrix3x2,
-	pub image_ratio: Vec2,
-	pub offset:      Vec2,
+	pub pos_matrix: Matrix3x2,
+	pub uvs_matrix: Matrix3x2,
 }

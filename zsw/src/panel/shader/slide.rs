@@ -11,7 +11,7 @@ use {
 	app_error::Context,
 	chrono::TimeDelta,
 	core::{clone::Share, time::Duration},
-	euclid::default::{Point2D, Vector2D},
+	euclid::default::{Point2D, Transform2D, Vector2D},
 	image::imageops,
 	std::{
 		collections::VecDeque,
@@ -300,31 +300,26 @@ impl Shader {
 					false => image_ratio.x / image_ratio.y,
 				};
 
-				// TODO: This should be baked into the position matrix instead.
-				let mut offset: Vector2D<f32> = match geometry.dir {
+				let offset: Vector2D<f32> = match geometry.dir {
 					Dir::LeftRight => euclid::vec2(offset_abs, 0.0),
 					Dir::RightLeft => euclid::vec2((1.0 - ratio) - offset_abs, 0.0),
 					Dir::DownUp => euclid::vec2(0.0, offset_abs),
 					Dir::UpDown => euclid::vec2(0.0, (1.0 - ratio) - offset_abs),
 				};
-				// Note: We nudge 0 values since that's how the shader checks which direction we're
-				//       going in.
-				// TODO: This is obviously not the correct solution. Move everything over from the shader
-				//       to here and just pass in the position matrix (+ maybe a uv matrix) so it doesn't
-				//       need to derive information like that.
-				if offset.x == 0.0 && geometry.dir.is_horizontal() {
-					offset.x = 0.001;
-				}
-				if offset.y == 0.0 && geometry.dir.is_vertical() {
-					offset.y = 0.001;
-				}
 
-				let pos_matrix = geometry::zoom_from_to(geometry.rect, surface_geometry);
-				let pos_matrix = pos_matrix.then(&geometry::unit_to_ndc());
+				let mut pos_matrix = match geometry.dir.is_horizontal() {
+					true => Transform2D::scale(ratio, 1.0),
+					false => Transform2D::scale(1.0, ratio),
+				};
+				pos_matrix = pos_matrix.then_translate(offset);
+				let mut uvs_matrix = Transform2D::identity();
+				geometry::crop_transformation(&mut pos_matrix, &mut uvs_matrix);
+
+				pos_matrix = pos_matrix.then(&geometry::zoom_from_to(geometry.rect, surface_geometry));
+				pos_matrix = pos_matrix.then(&geometry::unit_to_ndc());
 				wgpu.write_buffer(&geometry_uniforms.buffer, &uniform::Slide {
-					pos_matrix:  uniform::Matrix3x2(pos_matrix),
-					image_ratio: uniform::Vec2(image_ratio),
-					offset:      uniform::Vec2(offset),
+					pos_matrix: uniform::Matrix3x2(pos_matrix),
+					uvs_matrix: uniform::Matrix3x2(uvs_matrix),
 				});
 
 				cur_global_offset += ratio;
@@ -485,7 +480,7 @@ impl Dir {
 	}
 
 	/// Returns if this direction is vertical.
-	pub fn is_vertical(self) -> bool {
+	pub fn _is_vertical(self) -> bool {
 		matches!(self, Self::UpDown | Self::DownUp)
 	}
 }

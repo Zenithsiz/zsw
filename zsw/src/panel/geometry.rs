@@ -16,6 +16,68 @@ pub fn unit_to_ndc() -> Transform2D<f32> {
 		.then_translate(euclid::vec2(-1.0, 1.0))
 }
 
+/// Crops the transformation of an image by ensuring that it stays within the unit
+/// square (`[0..1] x [0..1]`).
+///
+/// If the transformation would exceed the unit square, it modifies `pos_matrix` to
+/// keep it within, and at the same time modifies `uvs_matrix` to ensure the same
+/// part of the image shows up.
+// TODO: Is there a more efficient way to do this than manually calculating the unit
+//       rectangle output and checking each axis?
+pub fn crop_transformation(pos_matrix: &mut Transform2D<f32>, uvs_matrix: &mut Transform2D<f32>) {
+	let Rect { mut pos, mut size } = *pos_matrix * Rect::unit();
+	if pos.x < 0.0 {
+		*uvs_matrix = uvs_matrix
+			.then_scale((pos.x + size.x) / size.x, 1.0)
+			.then_translate(euclid::vec2(-pos.x / size.x, 0.0));
+		*pos_matrix = pos_matrix
+			.then_translate(euclid::vec2(-pos.x, 0.0))
+			.then_scale((pos.x + size.x) / size.x, 1.0);
+
+		Rect { pos, size } = *pos_matrix * Rect::unit();
+	}
+
+	if pos.x + size.x > 1.0 {
+		*uvs_matrix = uvs_matrix.then_scale((1.0 - pos.x) / (size.x), 1.0);
+		*pos_matrix = pos_matrix
+			.then_translate(euclid::vec2(-pos.x, 0.0))
+			.then_scale((1.0 - pos.x) / size.x, 1.0)
+			.then_translate(euclid::vec2(pos.x, 0.0));
+
+		Rect { pos, size } = *pos_matrix * Rect::unit();
+	}
+
+	if pos.y < 0.0 {
+		*uvs_matrix = uvs_matrix
+			.then_scale(1.0, (pos.y + size.y) / size.y)
+			.then_translate(euclid::vec2(0.0, -pos.y / size.y));
+		*pos_matrix = pos_matrix
+			.then_translate(euclid::vec2(0.0, -pos.y))
+			.then_scale(1.0, (pos.y + size.y) / size.y);
+
+		Rect { pos, size } = *pos_matrix * Rect::unit();
+	}
+
+	if pos.y + size.y > 1.0 {
+		*uvs_matrix = uvs_matrix.then_scale(1.0, (1.0 - pos.y) / (size.y));
+		*pos_matrix = pos_matrix
+			.then_translate(euclid::vec2(0.0, -pos.y))
+			.then_scale(1.0, (1.0 - pos.y) / size.y)
+			.then_translate(euclid::vec2(0.0, pos.y));
+	}
+
+	let eps = 0.01;
+	debug_assert!(
+		Rect {
+			pos:  euclid::point2(-eps, -eps),
+			size: euclid::vec2(1.0 + 2.0 * eps, 1.0 + 2.0 * eps),
+		}
+		.contains_rect(*pos_matrix * Rect::unit()),
+		"Transformation was not properly cropped (eps={eps})\n`pos_matrix * Rect::unit()`: {}",
+		*pos_matrix * Rect::unit(),
+	);
+}
+
 /// Zooms a transformation from `geometry` into `surface_geometry`
 #[must_use]
 pub fn zoom_from_to(geometry: Rect<i32, u32>, surface_geometry: Rect<i32, u32>) -> Transform2D<f32> {
