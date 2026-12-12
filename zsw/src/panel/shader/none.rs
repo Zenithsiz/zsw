@@ -67,7 +67,7 @@ impl Shader {
 
 			let pos_matrix = geometry::pos_matrix(geometry.rect, surface_geometry);
 			wgpu.write_buffer(&geometry_uniforms.buffer, &uniform::None {
-				pos_matrix:       uniform::Matrix3x2(pos_matrix.to_arrays()),
+				pos_matrix:       uniform::Matrix3x2(pos_matrix),
 				_padding:         [0; _],
 				background_color: uniform::Vec4(self.background_color),
 			});

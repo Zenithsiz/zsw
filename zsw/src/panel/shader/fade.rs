@@ -229,7 +229,7 @@ impl Shader {
 			let image_uniforms = |image: Option<&Image>, image_slot| -> uniform::fade::Image {
 				let Some(image) = image else {
 					return uniform::fade::Image {
-						uvs_matrix: uniform::Matrix3x2(Transform2D::identity().to_arrays()),
+						uvs_matrix: uniform::Matrix3x2(Transform2D::identity()),
 						alpha:      0.0,
 						_padding:   [0; _],
 					};
@@ -292,7 +292,7 @@ impl Shader {
 				};
 
 				uniform::fade::Image {
-					uvs_matrix: uniform::Matrix3x2(uvs_matrix.to_arrays()),
+					uvs_matrix: uniform::Matrix3x2(uvs_matrix),
 					alpha,
 					_padding: [0; _],
 				}
@@ -306,7 +306,7 @@ impl Shader {
 
 			let geometry_uniforms = geometry.images.uniforms(wgpu, &shared.images);
 			let pos_matrix = geometry::pos_matrix(geometry.rect, surface_geometry);
-			let pos_matrix = uniform::Matrix3x2(pos_matrix.to_arrays());
+			let pos_matrix = uniform::Matrix3x2(pos_matrix);
 			wgpu.write_buffer(&geometry_uniforms.buffer, &uniform::fade::Fade {
 				pos_matrix,
 				_padding: [0; _],
