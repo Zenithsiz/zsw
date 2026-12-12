@@ -19,6 +19,17 @@ pub struct Rect<P, S = P> {
 	pub size: Vector2D<S>,
 }
 
+impl Rect<f32, f32> {
+	/// Returns a unit rectangle at position 0 with size 1.
+	#[must_use]
+	pub fn unit() -> Self {
+		Self {
+			pos:  Point2D::zero(),
+			size: Vector2D::one(),
+		}
+	}
+}
+
 impl Rect<i32, u32> {
 	/// Returns a rect with 0 in position and size
 	#[must_use]
