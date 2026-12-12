@@ -3,7 +3,8 @@
 use {
 	crate::AppError,
 	app_error::Context,
-	euclid::default::{Point2D, Vector2D},
+	core::ops,
+	euclid::default::{Point2D, Transform2D, Vector2D},
 	serde::de,
 	std::{borrow::Cow, fmt, str::FromStr},
 };
@@ -147,6 +148,23 @@ impl Rect<i32, u32> {
 	#[must_use]
 	pub fn intersects(self, other: Self) -> bool {
 		self.intersection(other).is_some()
+	}
+}
+
+impl ops::Mul<Rect<f32, f32>> for Transform2D<f32> {
+	type Output = Rect<f32, f32>;
+
+	fn mul(self, rect: Rect<f32, f32>) -> Self::Output {
+		let min = rect.pos;
+		let max = rect.pos + rect.size;
+
+		let min = self.transform_point(min);
+		let max = self.transform_point(max);
+
+		Rect {
+			pos:  min,
+			size: max - min,
+		}
 	}
 }
 
