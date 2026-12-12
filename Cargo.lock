@@ -3914,6 +3914,7 @@ name = "zsw-util"
 version = "0.1.0"
 dependencies = [
  "app-error",
+ "duplicate",
  "euclid",
  "serde",
  "thiserror",

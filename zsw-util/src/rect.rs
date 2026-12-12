@@ -31,12 +31,34 @@ impl Rect<f32, f32> {
 }
 
 impl Rect<i32, u32> {
+	/// Gets the relative rectangle from this rect to `other`.
+	#[must_use]
+	pub fn unit_relative_to(&self, other: &Self) -> Rect<f32> {
+		Rect {
+			pos:  euclid::point2(
+				(self.pos.x - other.pos.x) as f32 / other.size.x as f32,
+				(self.pos.y - other.pos.y) as f32 / other.size.y as f32,
+			),
+			size: euclid::vec2(
+				self.size.x as f32 / other.size.x as f32,
+				self.size.y as f32 / other.size.y as f32,
+			),
+		}
+	}
+}
+
+#[duplicate::duplicate_item(
+	P     S     ZERO  TWO   ADD_P_S;
+	[i32] [u32] [0]   [2]   [i32::wrapping_add_unsigned];
+	[f32] [f32] [0.0] [2.0] [ops::Add::add];
+)]
+impl Rect<P, S> {
 	/// Returns a rect with 0 in position and size
 	#[must_use]
 	pub fn zero() -> Self {
 		Self {
-			pos:  Point2D::new(0, 0),
-			size: Vector2D::new(0, 0),
+			pos:  Point2D::new(ZERO, ZERO),
+			size: Vector2D::new(ZERO, ZERO),
 		}
 	}
 
@@ -64,7 +86,7 @@ impl Rect<i32, u32> {
 	/// # Panics
 	/// Panics if any component of `max` is less than any corresponding component of `min`
 	#[must_use]
-	pub fn from_min_max(min: Point2D<i32>, max: Point2D<i32>) -> Self {
+	pub fn from_min_max(min: Point2D<P>, max: Point2D<P>) -> Self {
 		Self {
 			pos:  min,
 			size: (max - min).cast(),
@@ -73,71 +95,50 @@ impl Rect<i32, u32> {
 
 	/// Returns the min position of this rectangle
 	#[must_use]
-	pub fn min(self) -> Point2D<i32> {
+	pub fn min(self) -> Point2D<P> {
 		self.pos
 	}
 
 	/// Returns the max position of this rectangle
-	///
-	/// # Panics
-	/// Panics if the max point would overflow a `i32::MAX`
 	#[must_use]
-	pub fn max(self) -> Point2D<i32> {
-		Point2D::new(
-			self.pos.x.checked_add_unsigned(self.size.x).expect("Overflow"),
-			self.pos.y.checked_add_unsigned(self.size.y).expect("Overflow"),
-		)
+	pub fn max(self) -> Point2D<P> {
+		Point2D::new(ADD_P_S(self.pos.x, self.size.x), ADD_P_S(self.pos.y, self.size.y))
 	}
 
 	/// Returns the center of this rectangle
-	///
-	/// # Panics
-	/// Panics if the middle point would overflow a `i32::MAX`
 	#[must_use]
-	pub fn center(self) -> Point2D<i32> {
+	pub fn center(self) -> Point2D<P> {
 		Point2D::new(
-			self.pos.x.checked_add_unsigned(self.size.x / 2).expect("Overflow"),
-			self.pos.y.checked_add_unsigned(self.size.y / 2).expect("Overflow"),
+			ADD_P_S(self.pos.x, self.size.x / TWO),
+			ADD_P_S(self.pos.y, self.size.y / TWO),
 		)
 	}
 
 	/// Returns the width of this rectangle
 	#[must_use]
-	pub fn width(self) -> u32 {
+	pub fn width(self) -> S {
 		self.size.x
 	}
 
 	/// Returns the height of this rectangle
 	#[must_use]
-	pub fn height(self) -> u32 {
+	pub fn height(self) -> S {
 		self.size.y
 	}
 
-	/// Gets the relative rectangle from this rect to `other`.
+	/// Returns if a point is contained in this rectangle
 	#[must_use]
-	pub fn unit_relative_to(&self, other: &Self) -> Rect<f32> {
-		Rect {
-			pos:  euclid::point2(
-				(self.pos.x - other.pos.x) as f32 / other.size.x as f32,
-				(self.pos.y - other.pos.y) as f32 / other.size.y as f32,
-			),
-			size: euclid::vec2(
-				self.size.x as f32 / other.size.x as f32,
-				self.size.y as f32 / other.size.y as f32,
-			),
-		}
+	pub fn contains(self, point: Point2D<P>) -> bool {
+		point.x >= self.pos.x &&
+			point.x <= ADD_P_S(self.pos.x, self.size.x) &&
+			point.y >= self.pos.y &&
+			point.y <= ADD_P_S(self.pos.y, self.size.y)
 	}
 
-	/// Returns if a point is contained in this rectangle
-	///
-	/// # Panics
-	/// Panics if the max point would overflow a `i32::MAX`
+	/// Returns if a rectangle is fully contained in this rectangle
 	#[must_use]
-	pub fn contains(self, point: Point2D<i32>) -> bool {
-		point.x >= self.pos.x &&
-			point.x <= self.pos.x.checked_add_unsigned(self.size.x).expect("Overflow") &&
-			point.y >= self.pos.y &&
-			point.y <= self.pos.y.checked_add_unsigned(self.size.y).expect("Overflow")
+	pub fn contains_rect(self, other: Self) -> bool {
+		self.contains(other.min()) && self.contains(other.max())
 	}
 
 	/// Returns the intersection of this rectangle and another, if any
@@ -179,11 +180,16 @@ impl ops::Mul<Rect<f32, f32>> for Transform2D<f32> {
 	}
 }
 
-impl fmt::Display for Rect<i32, u32> {
+#[duplicate::duplicate_item(
+	P     S     ZERO;
+	[i32] [u32] [0];
+	[f32] [f32] [0.0];
+)]
+impl fmt::Display for Rect<P, S> {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
 		write!(f, "{}x{}", self.size.x, self.size.y)?;
 
-		if self.pos.x != 0 || self.pos.y != 0 {
+		if self.pos.x != ZERO || self.pos.y != ZERO {
 			write!(f, "+{}+{}", self.pos.x, self.pos.y)?;
 		}
 
