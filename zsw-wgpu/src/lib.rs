@@ -52,19 +52,9 @@ impl Wgpu {
 		label: &str,
 		image: DynamicImage,
 	) -> Result<(wgpu::Texture, wgpu::TextureView), AppError> {
-		// Get the image's format, converting if necessary.
-		let (image, format) = match image {
-			// With `rgba8` we can simply use the image
-			image @ DynamicImage::ImageRgba8(_) => (image, wgpu::TextureFormat::Rgba8UnormSrgb),
-
-			// TODO: Convert more common formats (such as rgb8) if possible.
-
-			// Else simply convert to rgba8
-			image => {
-				let image = image.to_rgba8();
-				(DynamicImage::ImageRgba8(image), wgpu::TextureFormat::Rgba8UnormSrgb)
-			},
-		};
+		// Convert the image to rgba8
+		let image = image.into_rgba8();
+		let format = wgpu::TextureFormat::Rgba8UnormSrgb;
 
 		// If the image is too large, return an error
 		let limits = self.device.limits();
@@ -95,7 +85,7 @@ impl Wgpu {
 			&self.queue,
 			&texture_descriptor,
 			wgpu_util::TextureDataOrder::LayerMajor,
-			image.as_bytes(),
+			&image,
 		);
 
 		let texture_view_descriptor = wgpu::TextureViewDescriptor {
